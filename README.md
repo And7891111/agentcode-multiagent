@@ -4,7 +4,7 @@
 >
 > **核心原则**：不伪造真实执行、不写假绿灯、确定性离线可复现、人工门禁不可绕过、差距如实说明。
 >
-> 仓库：`https://github.com/And7891111/agentcode-multiagent` · 全景工程笔记：`送审/工程笔记.md` · 送检清单：`docs/submission-checklist.md`
+> 仓库：[And7891111/agentcode-multiagent](https://github.com/And7891111/agentcode-multiagent) · 全景工程笔记：[送审/工程笔记.md](送审/工程笔记.md) · 送检清单：[docs/submission-checklist.md](docs/submission-checklist.md)
 
 ---
 
@@ -35,19 +35,21 @@
 
 ## 送审
 
-本节集中提供答辩与送检所需材料入口。主项目公开库：`https://github.com/And7891111/agentcode-multiagent`（与本地工作区同步，已排除 `.env`、数据库与运行产物）。
+本节集中提供答辩与送检所需材料入口。主项目公开库：[And7891111/agentcode-multiagent](https://github.com/And7891111/agentcode-multiagent)（与本地工作区同步，已排除 `.env`、数据库与运行产物）。
 
 ### 案例项目短介及库链接
 
-以下三个案例均由本平台的工作流试运行生成，包含真实可运行的 Python 标准库后端与中文静态前端，已完成真实启动与接口冒烟；公开仓库收录 `app.py`、`index.html`、`README.md`、`manifest.json`、`smoke.json`（寻宝案例另含 `data.json`）：
+以下三个案例均由本平台的工作流试运行生成，包含真实可运行的 Python 后端与中文前端，已完成启动与接口冒烟：
 
-| 案例项目 | 简介 | 公开仓库 |
-| --- | --- | --- |
-| 校园寻宝打卡挑战赛 | 路线与打卡点配置、队伍报名、按序打卡、排行榜、统计与管理后台（`/api/routes`、`/api/teams`、`/api/checkins`、`/api/leaderboard`、`/api/admin/*`），`data.json` 原子落盘并做重启持久化冒烟 | https://github.com/And7891111/campus-scavenger-hunt |
-| 考研英语单词背诵网站 MVP | 词书与今日背诵计划、答题与拼写测试、错词本、学习统计、设置与导入导出（`/api/books`、`/api/plan/today`、`/api/wrong`、`/api/spelling/test`、`/api/export`、`/api/upload`） | https://github.com/And7891111/kaoyan-vocab-mvp |
-| 个人预算记账系统（一期） | 收支分类、月度预算、账目增删改查、报表与 CSV 导出（`/api/categories`、`/api/budgets`、`/api/expenses`、`/api/report`、`/api/export.csv`） | https://github.com/And7891111/personal-budget-ledger |
+- **[校园寻宝打卡挑战赛](https://github.com/And7891111/campus-scavenger-hunt)**：校园路线寻宝打卡与队伍排行榜，数据可落盘保留。
+- **[考研英语单词背诵网站 MVP](https://github.com/And7891111/kaoyan-vocab-mvp)**：按计划背单词、拼写测试与错词复习。
+- **[个人预算记账系统（一期）](https://github.com/And7891111/personal-budget-ledger)**：分类预算、日常记账与报表导出。
 
-本地对应交付物目录：`artifacts/deliverables/TRIAL-a910cdbce47b4dbb8984720e3b6c6ea6`（寻宝）、`TRIAL-e9808e1413624a16934d84547111c0d8`（考研单词）、`TRIAL-022788cbd6ac422e9f89af5ea9bf7912`（记账）。
+本地对应交付物目录（供核对）：
+
+- 寻宝：`artifacts/deliverables/TRIAL-a910cdbce47b4dbb8984720e3b6c6ea6/`
+- 考研单词：`artifacts/deliverables/TRIAL-e9808e1413624a16934d84547111c0d8/`
+- 记账：`artifacts/deliverables/TRIAL-022788cbd6ac422e9f89af5ea9bf7912/`
 
 ### 预答辩 PPT 链接
 
@@ -70,7 +72,7 @@
 | 自动化验证证据 | [docs/evidence/verification.json](docs/evidence/verification.json) |
 | 浏览器端到端证据 | [docs/evidence/browser-e2e.json](docs/evidence/browser-e2e.json) |
 | 发布包 | `release/taskflow-course-demo-v1.0.0.zip`（由 `python -m p6 package` 生成，不随公开库提交） |
-| 早期案例公开库 | https://github.com/And7891111/case-project-1 |
+| 早期案例公开库 | [And7891111/case-project-1](https://github.com/And7891111/case-project-1) |
 
 ---
 
