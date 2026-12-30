@@ -41,11 +41,13 @@
 
 **总体介绍**：以下三个案例覆盖「校园活动打卡、英语学习背诵、个人预算记账」三类不同业务场景，均由本平台同一条流程产出——从自然语言输入经讨论与规格确认冻结基线，再由工作流试运行生成真实可运行的 Python 标准库后端与中文静态前端，并完成启动与接口冒烟。它们用于验证平台并非固定模板演示：同一编排与生成链路能产出页面结构、接口集合和持久化方式都不同的应用（寻宝案例使用 `data.json` 原子落盘并通过重启持久化冒烟，另两例使用内存状态）；每个交付物均保留 `manifest.json` 与 `smoke.json` 作为生成与验收证据，公开仓库收录 `app.py`、`index.html`、`README.md`、`manifest.json`、`smoke.json`（寻宝案例另含 `data.json`）。
 
-| 案例项目 | 简介 | 公开仓库 |
-| --- | --- | --- |
-| 校园寻宝打卡挑战赛 | 路线与打卡点配置、队伍报名、按序打卡、排行榜、统计与管理后台（`/api/routes`、`/api/teams`、`/api/checkins`、`/api/leaderboard`、`/api/admin/*`），`data.json` 原子落盘并做重启持久化冒烟 | [仓库链接](https://github.com/And7891111/campus-scavenger-hunt) |
-| 考研英语单词背诵网站 MVP | 词书与今日背诵计划、答题与拼写测试、错词本、学习统计、设置与导入导出（`/api/books`、`/api/plan/today`、`/api/wrong`、`/api/spelling/test`、`/api/export`、`/api/upload`） | [仓库链接](https://github.com/And7891111/kaoyan-vocab-mvp) |
-| 个人预算记账系统（一期） | 收支分类、月度预算、账目增删改查、报表与 CSV 导出（`/api/categories`、`/api/budgets`、`/api/expenses`、`/api/report`、`/api/export.csv`） | [仓库链接](https://github.com/And7891111/personal-budget-ledger) |
+点击案例名称即可跳转到对应公开仓库：
+
+| 案例项目（点击进入仓库） | 简介 |
+| --- | --- |
+| [校园寻宝打卡挑战赛](https://github.com/And7891111/campus-scavenger-hunt) | 路线与打卡点配置、队伍报名、按序打卡、排行榜、统计与管理后台（`/api/routes`、`/api/teams`、`/api/checkins`、`/api/leaderboard`、`/api/admin/*`），`data.json` 原子落盘并做重启持久化冒烟 |
+| [考研英语单词背诵网站 MVP](https://github.com/And7891111/kaoyan-vocab-mvp) | 词书与今日背诵计划、答题与拼写测试、错词本、学习统计、设置与导入导出（`/api/books`、`/api/plan/today`、`/api/wrong`、`/api/spelling/test`、`/api/export`、`/api/upload`） |
+| [个人预算记账系统（一期）](https://github.com/And7891111/personal-budget-ledger) | 收支分类、月度预算、账目增删改查、报表与 CSV 导出（`/api/categories`、`/api/budgets`、`/api/expenses`、`/api/report`、`/api/export.csv`） |
 
 本地对应交付物目录：`artifacts/deliverables/TRIAL-a910cdbce47b4dbb8984720e3b6c6ea6`（寻宝）、`TRIAL-e9808e1413624a16934d84547111c0d8`（考研单词）、`TRIAL-022788cbd6ac422e9f89af5ea9bf7912`（记账）。
 
