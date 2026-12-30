@@ -33,6 +33,47 @@
 
 ---
 
+## 送审
+
+本节集中提供答辩与送检所需材料入口。主项目公开库：`https://github.com/And7891111/agentcode-multiagent`（与本地工作区同步，已排除 `.env`、数据库与运行产物）。
+
+### 案例项目短介及库链接
+
+以下三个案例均由本平台的工作流试运行生成，包含真实可运行的 Python 标准库后端与中文静态前端，已完成真实启动与接口冒烟；公开仓库收录 `app.py`、`index.html`、`README.md`、`manifest.json`、`smoke.json`（寻宝案例另含 `data.json`）：
+
+| 案例项目 | 简介 | 公开仓库 |
+| --- | --- | --- |
+| 校园寻宝打卡挑战赛 | 路线与打卡点配置、队伍报名、按序打卡、排行榜、统计与管理后台（`/api/routes`、`/api/teams`、`/api/checkins`、`/api/leaderboard`、`/api/admin/*`），`data.json` 原子落盘并做重启持久化冒烟 | https://github.com/And7891111/campus-scavenger-hunt |
+| 考研英语单词背诵网站 MVP | 词书与今日背诵计划、答题与拼写测试、错词本、学习统计、设置与导入导出（`/api/books`、`/api/plan/today`、`/api/wrong`、`/api/spelling/test`、`/api/export`、`/api/upload`） | https://github.com/And7891111/kaoyan-vocab-mvp |
+| 个人预算记账系统（一期） | 收支分类、月度预算、账目增删改查、报表与 CSV 导出（`/api/categories`、`/api/budgets`、`/api/expenses`、`/api/report`、`/api/export.csv`） | https://github.com/And7891111/personal-budget-ledger |
+
+本地对应交付物目录：`artifacts/deliverables/TRIAL-a910cdbce47b4dbb8984720e3b6c6ea6`（寻宝）、`TRIAL-e9808e1413624a16934d84547111c0d8`（考研单词）、`TRIAL-022788cbd6ac422e9f89af5ea9bf7912`（记账）。
+
+### 预答辩 PPT 链接
+
+- [预答辩 PPT](送审/预答辩ppt.pptx)
+- [详细流程细节 PPT](送审/详细流程细节.pptx)（本 README 的工作台与案例截图出自该 PPT）
+
+### 各辅助材料链接
+
+| 材料 | 链接 |
+| --- | --- |
+| 全景工程笔记 | [送审/工程笔记.md](送审/工程笔记.md) |
+| 送检清单 | [docs/submission-checklist.md](docs/submission-checklist.md) |
+| 测试报告 | [docs/test-report.md](docs/test-report.md) |
+| 当前架构 | [docs/current-architecture.md](docs/current-architecture.md) |
+| 质量标准 | [docs/quality-standard.md](docs/quality-standard.md) |
+| 团队分工 | [docs/team-roles.md](docs/team-roles.md) |
+| 演示脚本 | [docs/p6-demo-script.md](docs/p6-demo-script.md) |
+| 验收用例 | [docs/p6-acceptance-cases.md](docs/p6-acceptance-cases.md) |
+| 证据模板 | [docs/p6-evidence-templates.md](docs/p6-evidence-templates.md) |
+| 自动化验证证据 | [docs/evidence/verification.json](docs/evidence/verification.json) |
+| 浏览器端到端证据 | [docs/evidence/browser-e2e.json](docs/evidence/browser-e2e.json) |
+| 发布包 | `release/taskflow-course-demo-v1.0.0.zip`（由 `python -m p6 package` 生成，不随公开库提交） |
+| 早期案例公开库 | https://github.com/And7891111/case-project-1 |
+
+---
+
 ## 当前已完成能力
 
 ### 模块总览
@@ -240,15 +281,7 @@ python -m p6 package
 
 ### 送检材料索引
 
-| 类型 | 文件 |
-| --- | --- |
-| 展示入口 | `README.md`（本文件） |
-| 工程笔记与 PPT | `送审/工程笔记.md`、`送审/详细流程细节.pptx`、`送审/预答辩ppt.pptx`、`engineering-log/` |
-| 架构与质量 | `docs/current-architecture.md`、`docs/quality-standard.md` |
-| 演示与验收 | `docs/p6-demo-script.md`、`docs/p6-acceptance-cases.md`、`docs/p6-evidence-templates.md` |
-| 测试与清单 | `docs/test-report.md`、`docs/submission-checklist.md` |
-| 机器可读证据 | `docs/evidence/verification.json`、`docs/evidence/browser-e2e.json` |
-| 发布包 | `release/taskflow-course-demo-v1.0.0.zip` |
+PPT、工程笔记、案例库与各辅助材料的直接链接见「[送审](#送审)」；过程留档另见 `engineering-log/`。
 
 ---
 
