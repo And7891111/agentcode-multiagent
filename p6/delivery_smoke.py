@@ -15,6 +15,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -106,6 +107,29 @@ def wants_real_images(brief: str) -> bool:
     """仅当需求明确要求真实/远程图片时启用远程图片模式。"""
     corpus = (brief or "").lower()
     return any(hint in corpus for hint in REAL_IMAGE_HINTS)
+
+
+PERSIST_DISABLE_HINTS = ("不持久化", "无需持久化", "不需要持久化", "仅内存", "内存状态即可",
+                         "纯内存", "无持久化", "不落盘", "纯展示", "纯静态展示")
+PERSIST_ENABLE_HINTS = ("持久化", "落盘", "重启不丢失", "重启后数据", "data.json", "sqlite",
+                        "保存到本地", "本地存储", "保存数据", "数据不丢失")
+PERSIST_DEFAULT_HINTS = ("记账", "账本", "账目", "单词", "词书", "背诵", "学习记录", "错词",
+                         "待办", "订单", "库存", "预约", "报名", "留言", "笔记", "清单",
+                         "客户", "成员", "图书", "书目", "crud", "增删改查", "记录",
+                         "管理系统", "表单", "录入", "登记")
+
+
+def wants_persistence(brief: str, project: str = "", feedback: str = "") -> bool:
+    """按规格决定交付物是否需要数据持久化。
+
+    显式要求优先；否则 CRUD / 学习记录 / 账目类默认落盘，纯展示类保持内存。
+    """
+    corpus = " ".join(str(part or "") for part in (brief, project, feedback)).lower()
+    if any(hint in corpus for hint in PERSIST_DISABLE_HINTS):
+        return False
+    if any(hint in corpus for hint in PERSIST_ENABLE_HINTS):
+        return True
+    return any(hint in corpus for hint in PERSIST_DEFAULT_HINTS)
 
 
 def _remote_image_candidates(*sources: str) -> list[str]:
@@ -486,3 +510,163 @@ def smoke_test(root: Path, port: int, *, timeout_s: float = 20.0,
     if tail.strip():
         report["log"] = tail
     return report
+
+
+DATA_FILE_EXCLUDE = {"manifest.json", "smoke.json", "runtime.json", "verification.json",
+                     "smoke.persistence.log", "smoke.log"}
+
+
+def _data_files(root: Path) -> list[Path]:
+    if not root.is_dir():
+        return []
+    return [item for item in sorted(root.iterdir())
+            if item.is_file()
+            and item.suffix.lower() in (".json", ".db", ".sqlite", ".sqlite3")
+            and item.name not in DATA_FILE_EXCLUDE]
+
+
+def _marker_in_files(root: Path, marker: str) -> bool:
+    return any(marker in item.read_text(encoding="utf-8", errors="replace")
+               for item in _data_files(root))
+
+
+def _start_app(root: Path, port: int, timeout_s: float, log_path: Path):
+    runtime_path = root / RUNTIME_FILE
+    try:
+        runtime_path.unlink()
+    except OSError:
+        pass
+    log_file = open(log_path, "a", encoding="utf-8")
+    try:
+        process = subprocess.Popen(
+            [sys.executable, "app.py", "--port", str(port)],
+            cwd=str(root), stdout=log_file, stderr=subprocess.STDOUT,
+            stdin=subprocess.DEVNULL,
+        )
+    finally:
+        log_file.close()
+    actual_port: int | None = None
+    deadline = time.time() + timeout_s
+    while time.time() < deadline:
+        candidate = _read_json(runtime_path).get("port")
+        if not isinstance(candidate, int):
+            candidate = port
+        if _port_open(candidate):
+            actual_port = candidate
+            break
+        if process.poll() is not None:
+            break
+        time.sleep(0.2)
+    if actual_port is None:
+        _stop_app(process)
+        return None, None
+    return process, actual_port
+
+
+def _stop_app(process) -> None:
+    if process is None or process.poll() is not None:
+        return
+    process.terminate()
+    try:
+        process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait(timeout=5)
+
+
+def smoke_persistence(root: Path, port: int, *, brief: str = "",
+                      timeout_s: float = 20.0) -> dict[str, Any]:
+    """重启冒烟校验：写入探针数据 → 停服务 → 重启 → 断言数据仍在。
+
+    先备份已有数据文件，校验结束后恢复，避免污染交付物真实数据。
+    """
+    report: dict[str, Any] = {"ok": True, "stage": "persistence", "checks": []}
+    if not wants_persistence(brief):
+        report["skipped"] = True
+        report["reason"] = "规格未要求持久化"
+        return report
+
+    app_path = root / "app.py"
+    source = app_path.read_text(encoding="utf-8") if app_path.is_file() else ""
+    has_file = bool(re.search(r"data\.json|sqlite3|\.db\b|\.sqlite\b", source, re.I))
+    has_write = bool(re.search(r"os\.replace|write_text|json\.dump|\.commit\(|open\([^)]*[\"']w", source))
+    has_read = bool(re.search(r"read_text|json\.load|sqlite3\.connect|\.connect\(", source))
+    for name, ok in (("落盘目标", has_file), ("写盘实现", has_write), ("启动读取", has_read)):
+        report["checks"].append(_check(name, "STATIC", "app.py",
+                                       {"status": 200 if ok else 0}, ok))
+    if not (has_file and has_write and has_read):
+        report["ok"] = False
+        report["error"] = "规格要求持久化，但 app.py 缺少落盘目标、写盘或启动读取实现"
+        return report
+
+    marker = "P6-PERSIST-PROBE-" + uuid.uuid4().hex[:8]
+    backup = {item.name: item.read_bytes() for item in _data_files(root)}
+    log_path = root / "smoke.persistence.log"
+    process = None
+    try:
+        process, actual_port = _start_app(root, port, timeout_s, log_path)
+        if actual_port is None:
+            report["ok"] = False
+            report["error"] = "持久化校验：服务首次启动失败"
+            return report
+        base = f"http://{HOST}:{actual_port}"
+        payload = {key: marker for key in
+                   ("title", "name", "word", "meaning", "content", "description", "text")}
+        post_paths = [path for path in _method_paths(source, "POST")
+                      if not any(hint in path.lower() for hint in
+                                 ("upload", "import", "image", "file", "login", "auth"))]
+        written = False
+        write_response = None
+        written_path = "(none)"
+        for path in post_paths:
+            response = _request(base + path, "POST", payload)
+            if 200 <= response["status"] < 300:
+                written = True
+                write_response = response
+                written_path = path
+                break
+        report["checks"].append(_check("写入探针数据", "POST", written_path,
+                                       write_response or {"status": 0},
+                                       written and (marker in (write_response or {}).get("body", "")
+                                                    or _marker_in_files(root, marker))))
+        if not written:
+            report["ok"] = False
+            report["error"] = "持久化校验：找不到可写入探针数据的 POST 接口"
+            return report
+
+        _stop_app(process)
+        process = None
+        process, actual_port = _start_app(root, port, timeout_s, log_path)
+        if actual_port is None:
+            report["ok"] = False
+            report["error"] = "持久化校验：服务重启后未能启动"
+            return report
+        base = f"http://{HOST}:{actual_port}"
+        survived = _marker_in_files(root, marker)
+        get_paths = _method_paths(source, "GET")
+        for path in get_paths[:12]:
+            response = _request(base + path)
+            if marker in response.get("body", ""):
+                survived = True
+                break
+        report["checks"].append(_check("重启后数据保留", "GET", "/api",
+                                       {"status": 200 if survived else 0}, survived))
+        report["restart_verified"] = survived
+        report["ok"] = all(item["ok"] for item in report["checks"])
+        if not survived:
+            report["error"] = "持久化校验失败：服务重启后探针数据丢失"
+        return report
+    finally:
+        _stop_app(process)
+        try:
+            (root / RUNTIME_FILE).unlink()
+        except OSError:
+            pass
+        for item in _data_files(root):
+            if item.name in backup:
+                item.write_bytes(backup[item.name])
+            elif marker in item.read_text(encoding="utf-8", errors="replace"):
+                try:
+                    item.unlink()
+                except OSError:
+                    pass

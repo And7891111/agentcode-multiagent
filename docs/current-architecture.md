@@ -35,7 +35,7 @@ P1–P4 Python 主线（orchestrator/）
 3. **流程画布与锁版**：前端 `intake.buildPlan` 生成 DAG（含 `REQ-BASE → REVIEW-REQ → ARC-01 → PM-01 → QA-PRE → DEV-xxx/TEST-xxx → QA-FINAL → RELEASE → OBS-01`）；`POST /api/studio/workflow-versions` 以 `sha256(encode(graph))` 冻结版本并递增 `revision`。
 4. **试运行推进**：`POST /api/studio/workflow-trials` 创建 `READY` 记录；`POST .../action` 以 `expected_seq == len(events)` 乐观并发推进 `advance/pause/resume/approve/reject/retry_test/retry_dev`。开发节点在 `P6_DEV_AGENT=1` 时调用真实 `DevAgent.implement` 生成隔离工作区；测试节点对工作区真跑 `compileall` 与 `pytest`，或跑内置 `campus-registration` 验收断言。
 5. **人工门禁与诚实验收分级**：`role=="reviewer"` 节点触发 `WAITING_HUMAN` 与 `HUMAN_GATE` 事件（附一次性 `challenge_id`）；`approve/reject` 可带 `operator/comment/evidence_refs/challenge_id`，写入节点 `gate` 与事件。节点 `verification` 记录 `level`（L1/L2/L3）、`mode`（real/local-rule/human）与 `unverified_scopes`；`render_trial_log` 输出全文未验证范围汇总。
-6. **可运行交付物**：试运行 `COMPLETED` 后 `POST .../deliverable` 由真实模型生成 `app.py`、`index.html`、`README.md`，注入 CORS/自动端口/文件回退兼容层，`delivery_smoke` 真启动、真打接口、必要时真传 1×1 PNG 并回读校验；两次冒烟失败直接报错不予交付。`POST .../deliverable/run` 启动应用，`/regenerate` 与 `/rollback` 支持版本回退。
+6. **可运行交付物**：试运行 `COMPLETED` 后 `POST .../deliverable` 由真实模型生成 `app.py`、`index.html`、`README.md`，注入 CORS/自动端口/文件回退兼容层，`delivery_smoke` 真启动、真打接口、必要时真传 1×1 PNG 并回读校验；两次冒烟失败直接报错不予交付。持久化按规格选择（CRUD/学习记录/账目类默认落盘 `data.json`，纯展示类内存），由 `smoke_persistence` 做写入探针→停服务→重启→回读的重启校验（自动备份并恢复已有数据文件）。`POST .../deliverable/run` 启动应用，`/regenerate` 与 `/rollback` 支持版本回退。
 
 ## 3. 状态机与并发
 

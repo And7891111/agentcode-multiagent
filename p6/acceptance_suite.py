@@ -68,18 +68,20 @@ def run_workspace_checks(workspace_ref: str, *, timeout_s: float = 60.0) -> dict
                 "passed": False, "duration_ms": 0.0,
                 "error": f"工作区不存在：{workspace}"}
 
-    # 1) 真编译：python -m compileall -q .
+    # 1) 真编译：保留完整错误输出，失败时页面与重试反馈都能看到具体文件与行号
     try:
         compiled = subprocess.run(
-            [sys.executable, "-m", "compileall", "-q", "."],
+            [sys.executable, "-m", "compileall", "."],
             cwd=str(workspace), capture_output=True, text=True,
             timeout=timeout_s,
         )
+        detail = ((compiled.stdout + compiled.stderr).strip())[-800:]
         cases.append({
             "name": "源码可编译",
             "expected": {"returncode": 0},
             "actual": {"returncode": compiled.returncode,
-                       "stderr": compiled.stderr[-400:]},
+                       "stderr": detail,
+                       "output": detail},
             "passed": compiled.returncode == 0,
         })
     except subprocess.TimeoutExpired:

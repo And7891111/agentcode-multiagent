@@ -90,7 +90,7 @@ def _critique_fields(data):
             "suggestion": _text(data.get("suggestion"), "建议")}
 
 
-def _consensus_fields(outcome):
+def _consensus_fields(outcome, *, acceptance_max=240):
     requirements = outcome.get("requirements")
     if not isinstance(requirements, list) or not 2 <= len(requirements) <= 6 or not all(
         isinstance(item, dict) for item in requirements
@@ -98,7 +98,7 @@ def _consensus_fields(outcome):
         raise DiscussionFormatError("requirements 须包含 2–6 条需求，每条提供 title 和 acceptance")
     def _req(item):
         row = {"title": _text(item.get("title"), "需求名称"),
-               "acceptance": _text(item.get("acceptance"), "验收条件")}
+               "acceptance": _text(item.get("acceptance"), "验收条件", acceptance_max)}
         rid = str(item.get("requirement_id") or "").strip()
         aid = str(item.get("acceptance_id") or "").strip()
         if rid:
@@ -448,10 +448,12 @@ class IdeaDiscussions:
                     '以及 0–8 条待澄清问题。缺少信息放到 open_questions，不能假装用户已确认。'
                     '每条 open_questions 必须在 recommendations 里给出一条明确、可执行的推荐答案（与问题一一对应、顺序一致），'
                     '便于用户直接采纳；推荐应取一期最小范围、保守稳妥的默认决定。'
+                    '每条 acceptance 控制在 240 字以内。'
                     '格式示例 {"title":"项目名称","requirements":[{"title":"需求一","acceptance":"验收一"},'
                     '{"title":"需求二","acceptance":"验收二"}],"decisions":["取舍结论"],'
                     '"open_questions":["问题一？"],"recommendations":["推荐方案一"]}。',
-                    {**context, "proposals": proposals, "critiques": critiques}, _consensus_fields)
+                    {**context, "proposals": proposals, "critiques": critiques},
+                    (lambda data: _consensus_fields(data, acceptance_max=2000)) if brief else _consensus_fields)
             else:
                 outcome = {"title": idea, "requirements": [
                     {"title": title, "acceptance": ac} for title, ac in _offline_features(idea)],

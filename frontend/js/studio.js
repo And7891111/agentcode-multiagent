@@ -465,7 +465,7 @@
       });form.appendChild(box);
     });
     const buttons=E('div','studio-tools');buttons.style.marginTop='16px';
-    append(buttons,btn('生成需求与规划草案',()=>{try{const brief=intake.buildBrief(intakeDraft),plan=intake.buildPlan(brief);intakePreview={brief,plan};activeReviewBrief=brief;notice='已生成规划草案（规则模板，未调用 AI）';renderSummary();}catch(e){notice=e.message;renderSummary();}},'st-primary'),btn('载入即时通讯案例',()=>{intakeDraft=clone(intake.examples.chat);safeWrite(INTAKE,intakeDraft);intakePreview=null;activeReviewBrief=null;renderBody();}),btn('载入内容社区案例',()=>{intakeDraft=clone(intake.examples.community);safeWrite(INTAKE,intakeDraft);intakePreview=null;activeReviewBrief=null;renderBody();}),btn('载入实验室预约案例',()=>{intakeDraft=clone(intake.examples.labBooking);safeWrite(INTAKE,intakeDraft);intakePreview=null;activeReviewBrief=null;renderBody();}),btn('下载该案例 JSON',()=>download('lab-equipment-booking.json',JSON.stringify(intake.examples.labBooking,null,2))));
+    append(buttons,btn('生成需求与规划草案',()=>{try{const brief=intake.buildBrief(intakeDraft),plan=intake.buildPlan(brief);intakePreview={brief,plan};activeReviewBrief=brief;notice='已生成规划草案（规则模板，未调用 AI）';renderSummary();}catch(e){notice=e.message;renderSummary();}},'st-primary'),btn('载入校园寻宝案例',()=>{intakeDraft=clone(intake.examples.campusTreasure);safeWrite(INTAKE,intakeDraft);intakePreview=null;activeReviewBrief=null;renderBody();}),btn('载入内容社区案例',()=>{intakeDraft=clone(intake.examples.community);safeWrite(INTAKE,intakeDraft);intakePreview=null;activeReviewBrief=null;renderBody();}),btn('载入实验室预约案例',()=>{intakeDraft=clone(intake.examples.labBooking);safeWrite(INTAKE,intakeDraft);intakePreview=null;activeReviewBrief=null;renderBody();}),btn('下载该案例 JSON',()=>download('lab-equipment-booking.json',JSON.stringify(intake.examples.labBooking,null,2))));
     form.appendChild(buttons);
     function renderSummary(){
       clear(summary);append(summary,E('div','studio-eyebrow','02 / ACCEPTANCE & TRACEABILITY'),E('h3','','项目准备情况'));
@@ -1751,6 +1751,13 @@
       },'st-primary'));
     }
     if(trial.status==='FAILED_TEST'){
+      append(bar,action('按失败原因重新开发',async()=>{
+        const nodeId=trial.failed_node;
+        currentTrial=(await trialPost(trialPath+'/'+encodeURIComponent(trial.id)+'/action',
+          {action:'retry_dev',expected_seq:trial.events.length})).trial;
+        selectedTrialNode=nodeId;
+        await refreshTrials();
+      },'st-primary'));
       const retries=[['重试当前测试数据',trial.nodes[trial.failed_node].test_attempts.at(-1).fixture],
         ['切换到修正版样例并重试','healthy']];
       for(const [label,fixture] of retries){

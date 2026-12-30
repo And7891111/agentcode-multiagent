@@ -3,7 +3,8 @@
 The builder asks the configured model for the Python backend and the matching
 static frontend in separate calls, then writes them into
 artifacts/deliverables/<trial_id>/. Generated apps use only the Python standard
-library and in-memory state.
+library; business state is persisted to data.json when the spec requires it,
+otherwise kept in memory.
 """
 from __future__ import annotations
 
@@ -21,7 +22,9 @@ from typing import Any
 from orchestrator.sandbox.ai_client import AIClient
 from orchestrator.sandbox.exceptions import SandboxOutputFormatError
 
-from .delivery_smoke import needs_upload, smoke_test, wants_real_images
+from .delivery_smoke import (
+    needs_upload, smoke_persistence, smoke_test, wants_persistence, wants_real_images,
+)
 from .workflow_trials import is_dev_fallback_error as is_model_unavailable_error
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -175,7 +178,8 @@ BACKEND_SYSTEM = """你是开发 Agent，只生成 Python 后端源码。
 - argparse 提供 --port，默认 3100；HOST 默认 127.0.0.1；定义 if __name__ == "__main__":。
 - GET / 读取同目录 index.html 并返回 text/html；不要把 HTML 嵌进 app.py。
 - 必须实现 GET /api/config，以及覆盖需求验收条件的增删改查/检索接口。
-- 状态保存在内存中，用 threading.RLock 保护；返回 JSON，正确处理 400/404。
+- 状态管理按需求规格决定：若规格要求数据持久化（记账/学习记录/增删改查/「重启不丢失」等），业务数据必须保存到同目录 data.json（仅标准库 json，启动时读取、每次变更后原子写盘：先写临时文件再 os.replace，并用 threading.RLock 保护），重启服务后数据必须保留；不得只放在内存。若规格未要求持久化（纯展示/一次性计算），状态可保存在内存中，用 threading.RLock 保护。
+- 若采用 data.json 持久化，代码中必须出现 DATA_FILE、读取函数与写盘函数，确保冒烟测试可识别。
 - 任何改变状态的操作（认领/审核/归还等）必须校验当前状态与必填字段，失败返回明确中文错误；成功返回的 JSON 必须包含变更后的完整对象（含新状态），便于前端即时刷新。
 - 若需求涉及上传/导入/图片/文件/附件：必须实现真实文件上传接口，用 multipart/form-data 或 base64 JSON 接收文件二进制内容，保存到同目录 uploads/ 下并返回可访问的 URL/路径；元数据（文件名、大小、类型）可存内存，但文件字节必须落盘，不能只接收文件名字符串。必须提供下载/查看已上传文件的 GET 接口，返回正确 Content-Type。禁止用假文件名冒充上传。
 - 代码控制在 450 行以内（若需实现文件上传解析可适当放宽），接口路径必须明确、稳定，供前端逐一对接。"""
@@ -196,7 +200,7 @@ FRONTEND_SYSTEM = """你是开发 Agent，只生成静态前端页面。
 - 必须加入卡通/插画元素让页面生动（禁止只用纯文字色块）：用内联 SVG 手绘可爱的卡通吉祥物或主题插画（例如：抱着书本微笑的拟人笔记本、堆叠的书本、举着灯泡的小人、笑脸便签），放在入口页 Hero 区、空状态和侧边栏；SVG 用绿白配色、圆润线条、简单几何形状（圆/椭圆/路径）绘制，不要引用外部图片。同时在标题、按钮、标签、功能卡片里自然使用 emoji（如 📚✨⭐💬🔍✍️）增加亲和力。入口页 Hero 区要有一幅较明显的卡通插画作为视觉焦点，不要只有文字和纯色块。
 - 视觉层次要丰富：使用渐变背景（浅绿到白）、装饰性圆形/气泡背景、卡片悬浮阴影与圆角、图标徽章；但保持绿白主色调统一，不要花哨刺眼。"""
 
-REMOTE_IMAGE_SYSTEM = """- 仅当需求明确要求真实图片/真实照片时生效：允许在 <img src> 中使用固定的 https:// 图片 URL，但不得引入外部 CSS/JS/字体或 CDN。
+REMOTE_IMAGE_SYSTEM = """- 本项目明确要求真实图片：页面必须至少包含一个 <img src="https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=400&q=75" ...> 形式的固定 https:// 图片 URL（按条目对应展示，可复用该白名单地址），不得引入外部 CSS/JS/字体或 CDN。
 - 每张远程图片必须写 onerror 回退到内联 SVG 卡通占位图，并为 <img> 提供中文 alt；远程图片必须与分类/条目一一对应，不得使用随机图片。
 - 图片 URL 固定写在前端代码中，不要在运行时向用户索取任意 URL；不要在后端抓取外部网页，避免 SSRF。"""
 
@@ -208,13 +212,39 @@ import re
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from threading import RLock
 
 BASE_DIR = Path(__file__).resolve().parent
 HOST = "127.0.0.1"
 PROJECT = __PROJECT__
-ITEMS = __ITEMS__
+SEED_ITEMS = __ITEMS__
+PERSIST = __PERSIST__
+DATA_FILE = BASE_DIR / "data.json"
 UPLOAD_REQUIRED = __UPLOAD__
 UPLOAD_DIR = BASE_DIR / "uploads"
+LOCK = RLock()
+
+
+def _load_items():
+    if PERSIST and DATA_FILE.is_file():
+        try:
+            saved = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+            if isinstance(saved, list):
+                return saved
+        except (ValueError, OSError):
+            pass
+    return list(SEED_ITEMS)
+
+
+def _save_items(items):
+    if not PERSIST:
+        return
+    tmp = BASE_DIR / "data.json.tmp"
+    tmp.write_text(json.dumps(items, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp.replace(DATA_FILE)
+
+
+ITEMS = _load_items()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -285,7 +315,8 @@ class Handler(BaseHTTPRequestHandler):
             self._bytes(200, (BASE_DIR / "index.html").read_bytes(), "text/html; charset=utf-8")
         elif path == "/api/config":
             self._json(200, {"ok": True, "appName": PROJECT, "mode": "local-fallback",
-                             "itemCount": len(ITEMS), "uploadRequired": UPLOAD_REQUIRED})
+                             "itemCount": len(ITEMS), "uploadRequired": UPLOAD_REQUIRED,
+                             "persistence": PERSIST})
         elif path == "/api/items":
             self._json(200, ITEMS)
         elif path == "/api/requirements":
@@ -322,7 +353,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             item = {"id": "ITEM-" + uuid.uuid4().hex[:8], "title": title,
                     "acceptance": str(payload.get("acceptance") or "")}
-            ITEMS.append(item)
+            with LOCK:
+                ITEMS.append(item)
+                _save_items(ITEMS)
             self._json(201, {"ok": True, "item": item})
         elif path == "/api/upload":
             saved = self._save_upload(raw)
@@ -470,16 +503,19 @@ def _brief_items(brief: str, project: str) -> list[dict[str, str]]:
 
 
 def _local_sources(brief: str, port: int, real_images: bool,
-                   upload_required: bool, feedback: str = "") -> tuple[str, str]:
-    project = _brief_project(brief)
+                   upload_required: bool, feedback: str = "",
+                   project: str = "") -> tuple[str, str, bool]:
+    project = project or _brief_project(brief)
     items = _brief_items(brief, project)
     theme = _theme_from_feedback(feedback)
     two_views = _two_views_from_feedback(feedback)
+    persist = wants_persistence(brief, project, feedback)
     items_json = json.dumps(items, ensure_ascii=False)
     app_source = (LOCAL_APP_TEMPLATE
                   .replace("__PROJECT__", json.dumps(project, ensure_ascii=False))
                   .replace("__ITEMS__", items_json)
                   .replace("__PORT__", str(port))
+                  .replace("__PERSIST__", "True" if persist else "False")
                   .replace("__UPLOAD__", "True" if upload_required else "False"))
     upload_html = ('<input id="file" type="file" accept="image/*">'
                    '<button id="upload">上传图片</button>') if upload_required else ""
@@ -520,7 +556,7 @@ document.getElementById('backLanding').onclick=()=>{document.getElementById('app
                     .replace("__LINE__", theme["line"])
                     .replace("__MUTED__", theme["muted"])
                     .replace("__IMAGE_URL__", LOCAL_REAL_IMAGE_URL if real_images else LOCAL_SVG_IMAGE))
-    return app_source, index_source
+    return app_source, index_source, persist
 
 
 def _archive_deliverable_version(root: Path, names: tuple[str, ...],
@@ -545,17 +581,22 @@ def _build_local_deliverable(trial: dict[str, Any], brief: str, project: str,
                              feedback: str, reason: str) -> dict[str, Any]:
     real_images = wants_real_images(brief)
     upload_required = needs_upload(brief, "", "")
-    app_source, index_source = _local_sources(brief, port, real_images, upload_required, feedback)
+    app_source, index_source, persist = _local_sources(
+        brief, port, real_images, upload_required, feedback, project=project)
     marker = root / "manifest.json"
     if feedback.strip() and marker.is_file():
         _archive_deliverable_version(root, names, json.loads(marker.read_text(encoding="utf-8")))
     (root / "app.py").write_text(app_source, encoding="utf-8")
     (root / "index.html").write_text(index_source, encoding="utf-8")
-    (root / "README.md").write_text(_readme(project, app_source, port), encoding="utf-8")
+    (root / "README.md").write_text(_readme(project, app_source, port, persist), encoding="utf-8")
     smoke = smoke_test(root, port, brief=brief, require_real_images=real_images)
     (root / "smoke.json").write_text(json.dumps(smoke, ensure_ascii=False, indent=2), encoding="utf-8")
     if not smoke.get("ok"):
         raise ValueError("本地规则补跑交付物未通过 smoke：" + str(smoke.get("error")))
+    persistence_smoke = smoke_persistence(root, smoke["port"], brief=brief + "\n" + feedback)
+    if not persistence_smoke.get("ok"):
+        raise ValueError("本地规则补跑交付物未通过持久化重启校验："
+                         + str(persistence_smoke.get("error")))
     manifest = {
         "ok": True,
         "trial_id": str(trial.get("id", "")),
@@ -566,6 +607,9 @@ def _build_local_deliverable(trial: dict[str, Any], brief: str, project: str,
         "run": "python app.py",
         "url": f"http://127.0.0.1:{port}/",
         "brief": brief,
+        "persistence": persist,
+        "persistence_file": "data.json" if persist else None,
+        "persistence_smoke": persistence_smoke,
         "smoke": smoke,
         "feedback": reason + ("；用户意见：" + feedback.strip() if feedback.strip() else ""),
         "current_version": "current",
@@ -787,18 +831,27 @@ def _ensure_file_fallback(index_html: str, port: int) -> str:
     return script + index_html
 
 
-def _readme(project: str, app_py: str, port: int) -> str:
+def _readme(project: str, app_py: str, port: int, persist: bool = False) -> str:
     endpoints = "\n".join(f"- `{path}`" for path in _api_paths(app_py)[:30])
+    storage_desc = "本地 `data.json` 持久化" if persist else "内存状态"
+    data_note = (
+        "- 业务数据保存在同目录 `data.json`：启动时读取、每次变更后写盘，重启服务不会丢失。\n"
+        "- **删除 `data.json` 即可复位演示到初始状态**（重启服务后生效）。"
+        if persist else
+        "- 业务数据保存在进程内存中，重启服务后会清空（适合纯展示/一次性演示）。"
+    )
     return f"""# {project}
 
 这是由工作流试运行生成的最小 Web 应用，包含真实可运行的 Python 后端与中文静态前端。
 
 ## 文件
 
-- `app.py`：标准库 HTTP 服务，负责页面托管、业务接口与内存状态。
+- `app.py`：标准库 HTTP 服务，负责页面托管、业务接口与{storage_desc}。
 - `index.html`：独立前端页面，通过 `fetch()` 调用后端接口。
 - `README.md`：本说明。
-
+""" + (
+    "- `data.json`：本地业务数据文件（首次变更时生成，删除即可复位演示）。\n" if persist else ""
+) + f"""
 ## 启动
 
 ```bash
@@ -816,7 +869,7 @@ python app.py
 ## 说明
 
 - 不需要安装第三方依赖。
-- 业务数据保存在进程内存中，重启服务后会清空。
+{data_note}
 - 运行后会在同目录生成 `runtime.json`，记录实际端口、地址与进程号。
 - 也可以直接双击 `index.html` 预览，页面会自动请求 http://127.0.0.1:{port}/ ，
   但需要后端已按上面的命令启动。
@@ -838,8 +891,16 @@ def _refresh_deliverable(root: Path, manifest: dict[str, Any]) -> dict[str, Any]
     if patched_html != index_html:
         (root / "index.html").write_text(patched_html, encoding="utf-8")
     project = str(manifest.get("project") or "生成的应用")
-    (root / "README.md").write_text(_readme(project, patched_app, port), encoding="utf-8")
+    persist = bool(manifest.get("persistence"))
+    (root / "README.md").write_text(
+        _readme(project, patched_app, port, persist), encoding="utf-8")
     smoke = smoke_test(root, port, brief=str(manifest.get("brief") or ""))
+    persistence_smoke = (smoke_persistence(root, smoke["port"],
+                                           brief=str(manifest.get("brief") or ""))
+                         if smoke["ok"] and persist else None)
+    if persistence_smoke and not persistence_smoke.get("ok"):
+        smoke = {**smoke, "ok": False,
+                 "error": (smoke.get("error", "") + "；" + str(persistence_smoke.get("error"))).strip("；")}
     manifest.update({
         "ok": smoke["ok"],
         "trial_id": trial_id,
@@ -849,6 +910,9 @@ def _refresh_deliverable(root: Path, manifest: dict[str, Any]) -> dict[str, Any]
         "port": port,
         "run": "python app.py",
         "url": f"http://127.0.0.1:{port}/",
+        "persistence": persist,
+        "persistence_file": "data.json" if persist else None,
+        "persistence_smoke": persistence_smoke,
         "smoke": smoke,
     })
     (root / "manifest.json").write_text(
@@ -875,6 +939,8 @@ def build_deliverable(trial: dict[str, Any], feedback: str = "") -> dict[str, An
     brief = _brief_from_trial(trial)
     real_images = wants_real_images(brief)
     project = str(trial.get("version", {}).get("snapshot", {}).get("name") or "生成的应用")
+    persist = wants_persistence(brief, project, feedback)
+    persistence_corpus = brief + "\n" + feedback
     game_canvas = _wants_game_canvas(brief, project)
     port = _allocate_port(trial_id)
     root.mkdir(parents=True, exist_ok=True)
@@ -889,6 +955,7 @@ def build_deliverable(trial: dict[str, Any], feedback: str = "") -> dict[str, An
                                         feedback, local_reason)
 
     smoke: dict[str, Any] | None = None
+    persistence_smoke: dict[str, Any] | None = None
     last_problem = ""
     failure_report = ""
     for attempt in range(1, 3):
@@ -902,6 +969,12 @@ def build_deliverable(trial: dict[str, Any], feedback: str = "") -> dict[str, An
             + brief
             + f"\n\n默认端口固定为 {port}（DEFAULT_PORT = {port}，argparse 的 --port 默认值同样是 {port}）。"
             + "\n功能必须覆盖上面每条验收条件；接口路径要明确稳定，供下一步生成的前端逐一对接。"
+            + (
+                "\n持久化要求：本项目必须把业务数据保存到同目录 data.json（启动读取、每次变更后原子写盘），"
+                "保证重启服务后数据不丢失；不得只保存在内存。"
+                if persist else
+                "\n持久化要求：本项目为纯展示/无状态类，状态保存在内存中即可，不需要写盘。"
+            )
             + retry_note
         )
         try:
@@ -935,11 +1008,16 @@ def build_deliverable(trial: dict[str, Any], feedback: str = "") -> dict[str, An
                 "\n风格要求：绿白配色（青绿 #2FA36B 主色、深绿 #173B2C 侧边栏、浅绿白底 #F6FBF8、白卡片），做成入口页+应用内页双层界面，点击入口卡片进入内页（侧边栏导航+卡片网格），界面精致统一，禁止黄色橙色主色。"
             )
             + ("\n" + REMOTE_IMAGE_SYSTEM if real_images else "")
+            + retry_note
             + (f"\n\n用户对本项目的修改意见（必须认真落实，逐条改进）：\n{feedback}\n请在保持功能完整的前提下按意见调整界面与交互。" if feedback.strip() else "")
             + f"\n后端默认端口是 {port}；请求失败时请用中文提示用户先执行 python app.py --port {port} 再访问后端。"
         )
+        frontend_system = (
+            FRONTEND_SYSTEM.replace("，不要引用外部图片。", "，真实图片按下面的远程图片规则处理。")
+            if real_images else FRONTEND_SYSTEM
+        )
         try:
-            index_html = _call_field(client, "index_html", FRONTEND_SYSTEM, frontend_prompt)
+            index_html = _call_field(client, "index_html", frontend_system, frontend_prompt)
             _validate_frontend(index_html, require_real_images=real_images, require_canvas=game_canvas)
         except (ValueError, SandboxOutputFormatError) as exc:
             failure_report = f"前端生成失败：{exc}。解决方案：减少前端代码量，只输出单个合法 JSON 对象与完整 HTML。"
@@ -974,11 +1052,20 @@ def build_deliverable(trial: dict[str, Any], feedback: str = "") -> dict[str, An
         (root / "app.py").write_text(app_py, encoding="utf-8")
         (root / "index.html").write_text(index_html, encoding="utf-8")
         (root / "README.md").write_text(
-            _readme(project, app_py, port), encoding="utf-8")
+            _readme(project, app_py, port, persist), encoding="utf-8")
 
         smoke = smoke_test(root, port, brief=brief, require_real_images=real_images)
-        if smoke["ok"]:
+        if not smoke["ok"]:
+            last_problem = smoke.get("error") or smoke.get("log") or "接口不可用"
+            suggestion = smoke.get("suggestion") or "根据 smoke.json 的 checks 逐项修复后重新生成"
+            failure_report = f"问题：{last_problem}。解决方案：{suggestion}"
+            continue
+        persistence_smoke = smoke_persistence(root, smoke["port"], brief=persistence_corpus)
+        if persistence_smoke["ok"]:
             break
+        last_problem = persistence_smoke.get("error") or "持久化重启校验失败"
+        failure_report = (f"问题：{last_problem}。解决方案：把业务数据保存到同目录 data.json，"
+                          "启动时读取、每次变更后原子写盘，确保重启服务后数据仍在。")
         last_problem = smoke.get("error") or smoke.get("log") or "接口不可用"
         suggestion = smoke.get("suggestion") or "根据 smoke.json 的 checks 逐项修复后重新生成"
         failure_report = f"问题：{last_problem}。解决方案：{suggestion}"
@@ -1005,6 +1092,9 @@ def build_deliverable(trial: dict[str, Any], feedback: str = "") -> dict[str, An
         "run": "python app.py",
         "url": f"http://127.0.0.1:{port}/",
         "brief": brief,
+        "persistence": persist,
+        "persistence_file": "data.json" if persist else None,
+        "persistence_smoke": persistence_smoke,
         "smoke": smoke,
         "feedback": feedback.strip(),
         "current_version": "current",

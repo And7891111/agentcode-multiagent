@@ -210,6 +210,23 @@ class WorkflowTrials:
         if isinstance(node, dict):
             node["verification"] = classify_node(node, record["events"])
 
+    @staticmethod
+    def _failure_feedback(record, node_id):
+        """把真实验收失败详情整理成开发重试反馈，避免盲目重生成。"""
+        node = record["nodes"].get(node_id) or {}
+        parts = [f"节点 {node_id} 的验收失败，必须修正源码后重新生成："]
+        attempts = node.get("test_attempts") or []
+        if attempts:
+            for case in attempts[-1].get("cases") or []:
+                if case.get("passed"):
+                    continue
+                actual = case.get("actual") or {}
+                detail = str(actual.get("output") or actual.get("stderr") or actual.get("error") or "").strip()
+                parts.append(f"- {case.get('name', '检查')}：{detail[-400:] or str(actual)[:300]}")
+        if str(node.get("status")) == "FAILED" and node.get("evidence"):
+            parts.append("- " + str(node["evidence"]))
+        return "\n".join(parts)[:1200]
+
     def create_trial(self, version_id, fixture="healthy"):
         if not isinstance(version_id, str):
             raise ValueError("请选择锁定版本")
@@ -330,15 +347,38 @@ class WorkflowTrials:
                 self.event(record, "TEST_RETRY", key, fixture=fixture)
                 self.run_test(record, key, fixture)
                 self._mark_verification(record, key)
-            elif action == "retry_dev" and status == "FAILED":
+            elif action == "retry_dev" and status in ("FAILED", "FAILED_TEST"):
                 key = record["failed_node"]
                 node = record["nodes"][key]
-                node["status"] = "PENDING"
-                node.pop("implementation", None)
-                node.pop("verification", None)
+                feedback = self._failure_feedback(record, key)
+                retries = record.setdefault("dev_retries", {})
+                targets = []
+                if str(node.get("status")) == "FAILED_TEST":
+                    # 测试失败时连同上游开发节点一起重置，让模型按真实错误重新生成源码
+                    for dep in node.get("dependencies", ()):
+                        upstream = record["nodes"].get(dep)
+                        if not isinstance(upstream, dict):
+                            continue
+                        upstream["status"] = "PENDING"
+                        upstream.pop("implementation", None)
+                        upstream.pop("verification", None)
+                        retries[dep] = retries.get(dep, 0) + 1
+                        targets.append(dep)
+                        if feedback:
+                            record.setdefault("retry_feedback", {})[dep] = feedback
+                    node["status"] = "PENDING"
+                    node.pop("verification", None)
+                else:
+                    node["status"] = "PENDING"
+                    node.pop("implementation", None)
+                    node.pop("verification", None)
+                    retries[key] = retries.get(key, 0) + 1
+                    targets.append(key)
+                    if feedback:
+                        record.setdefault("retry_feedback", {})[key] = feedback
                 record.pop("failed_node", None)
                 record["status"] = "RUNNING"
-                self.event(record, "DEV_RETRY", key)
+                self.event(record, "DEV_RETRY", key, targets=targets)
                 self.advance(record)
             elif action == "advance" and status in ("READY", "RUNNING"):
                 self.advance(record)
@@ -420,13 +460,16 @@ class WorkflowTrials:
                         dependencies=tuple(task.get("dependencies", ())),
                         priority=task.get("priority", 10),
                     )
+                    retry_feedback = (record.get("retry_feedback") or {}).pop(key, "")
+                    attempt_no = 1 + int((record.get("dev_retries") or {}).get(key, 0))
                     workspace = RunWorkspace(
-                        run_id=record["id"], task_id=key, attempt_no=1
+                        run_id=record["id"], task_id=key, attempt_no=attempt_no
                     )
                     implementation = agent.implement(
-                        proxy, workspace, attempt_no=1,
+                        proxy, workspace, attempt_no=attempt_no,
                         spec_summary=record["version"]["snapshot"].get("name", ""),
                         design_summary=record["version"]["snapshot"].get("graph_id", ""),
+                        feedback=retry_feedback,
                         test_ids=tuple(
                             dep for dep in task.get("dependencies", ())
                             if dep.startswith("TEST-")
@@ -503,11 +546,23 @@ class WorkflowTrials:
         evidence = f"工作区真实验收：{case_names}（{passed_cases}/{total_cases}）"
         if report.get("error"):
             evidence += "；" + report["error"]
+        error_detail = ""
+        for case in report.get("cases", []):
+            if case.get("passed"):
+                continue
+            actual = case.get("actual") or {}
+            text = str(actual.get("output") or actual.get("stderr") or actual.get("error") or "").strip()
+            if text:
+                error_detail = f"{case.get('name')}：{text[-260:]}"
+                break
+        if error_detail:
+            evidence += "；" + error_detail
+            attempt["error_detail"] = error_detail
         node.update(status="PASSED" if report["passed"] else "FAILED_TEST",
                     finished_at=attempt["finished_at"], evidence=evidence)
         self.event(record, "TEST_PASSED" if report["passed"] else "TEST_FAILED", node_id,
                    attempt_no=attempt["attempt_no"], suite=report["suite"],
-                   duration_ms=report["duration_ms"])
+                   duration_ms=report["duration_ms"], error=error_detail or None)
         if report["passed"]:
             record.pop("failed_node", None)
             record["status"] = "RUNNING"

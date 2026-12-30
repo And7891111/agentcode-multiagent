@@ -5,6 +5,7 @@ to a single human-selected review stage and records its actual outcome.
 from __future__ import annotations
 
 import json
+import os
 import re
 import sqlite3
 import time
@@ -14,10 +15,16 @@ from pathlib import Path
 from typing import Any
 
 from orchestrator.sandbox.ai_client import AIClient, AIConfig
-from orchestrator.sandbox.exceptions import SandboxTimeoutError
+from orchestrator.sandbox.exceptions import SandboxOutputFormatError, SandboxTimeoutError
 
 REVIEW_MAX_ATTEMPTS = 3
 REVIEW_RETRY_BACKOFF_S = (1.0, 2.0)
+# 评审长规格时 JSON 输出容易超过默认 2048 token 被截断，默认放宽到 8192。
+def _review_max_tokens() -> int:
+    try:
+        return max(2048, int(os.environ.get("LLM_REVIEW_MAX_TOKENS") or 8192))
+    except ValueError:
+        return 8192
 
 ROLES = {
     "product": "Review project scope, user needs, gaps and acceptance conditions.",
@@ -176,11 +183,14 @@ class StudioReviews:
         start=time.monotonic()
         status,error,result,usage="FAILED",None,None,{}
         attempts=0
+        # 评审使用完整规格（已按字段做安全长度上限），输出上限放宽避免长规格被截断。
         prompt=ROLES[role]+"\nProject data:\n"+json.dumps(sanitized,ensure_ascii=False)
+        review_max_tokens = _review_max_tokens()
         for attempt in range(REVIEW_MAX_ATTEMPTS):
             attempts=attempt+1
             try:
-                response, parsed = client.call_json(role, prompt, system=SYSTEM, timeout_s=90)
+                response, parsed = client.call_json(role, prompt, system=SYSTEM, timeout_s=90,
+                                                    max_tokens=review_max_tokens)
                 if not isinstance(parsed,dict) or not isinstance(parsed.get("summary"),str):
                     raise ValueError("Model returned unexpected data")
                 findings = parsed.get("findings",[])
@@ -209,7 +219,13 @@ class StudioReviews:
                          "请稍后重试此角色；若持续失败请检查 API 配置、额度与网络。")
             except Exception as exc:
                 # No provider response body or credentials in client-visible errors.
-                error = "模型调用或结构化响应校验失败。请检查 API 配置、额度、网络及模型 JSON 输出；错误类型："+type(exc).__name__
+                truncated = (isinstance(exc, SandboxOutputFormatError)
+                             and (exc.details or {}).get("finish_reason") == "length")
+                hint = ("模型输出达到长度上限被截断，请精简输入规格或稍后重试。"
+                        if truncated else
+                        "请检查 API 配置、额度、网络及模型 JSON 输出；")
+                error = ("模型调用或结构化响应校验失败。" + hint
+                         + "错误类型：" + type(exc).__name__)
                 break
         duration=int((time.monotonic()-start)*1000)
         with self._db() as db:

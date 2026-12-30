@@ -100,7 +100,7 @@ python -m p6 package
 
 ## 测试与送检检查
 
-- 当前自动化规模：**250 项 pytest**（`orchestrator/tests/`、`orchestrator/decomposer/tests/`、`orchestrator/error_memory/tests/`、`p6/tests/`）与 **15 项项目自带 Node 测试**（`tests/`、`frontend/tests/`）。
+- 当前自动化规模：**254 项 pytest（含 4 项 subtests）**（`orchestrator/tests/`、`orchestrator/decomposer/tests/`、`orchestrator/error_memory/tests/`、`p6/tests/`）与 **15 项项目自带 Node 测试**（`tests/`、`frontend/tests/`）。
 - 测试层次包括：SQLite 持久化与重开、试运行版本与事件历史、开发异常不伪 PASS、无 workspace 不假绿灯、token 用量入事件、402 配额降级、真启动 GOOD/BROKEN/CRASH 三反例、伪上传与假文件名拒绝、评审错误脱敏与超时重试、送检反过期检查、发布包不含密钥；以及新增的诚实验收分级、人工门禁字段、一次性 challenge、`attach_review` 版本摘要校验与 `compile-only` 标注测试。
 - CI（`.github/workflows/ci.yml`）执行 `python -m pytest`、`python -m p6 verify --db data/p6-ci.sqlite3`、`npm ci && npm test`。
 - `python -m p6 readiness` 检查 7 项课程送检要求：7 份文档齐全、README 十章节、README 无旧骨架过期口径、工作区无 `.env/.env.local`、`.env.example` 仅占位、四类验证证据通过、浏览器端到端证据通过。当前项目代码与测试已就绪，若仓库尚未补齐 `docs/current-architecture.md`、`docs/quality-standard.md`、`docs/test-report.md`、`docs/submission-checklist.md` 与 `docs/evidence/` 两类 JSON，该命令会按缺失项如实报出。
@@ -128,7 +128,8 @@ python -m p6 package
 
 - 本地数据库 `data/p6.sqlite3`（WAL + 外键），主要表：`runs`、`nodes`、`events`、`artifacts`、`evidence`、`snapshots`、`spec_confirmations`、`workflow_versions`、`workflow_trials`、`final_discussions`、`final_project_drafts`、`studio_reviews`；另有进阶模式使用的 `final_runs`。
 - 试运行记录含 `version` 快照、`digest`、`events[]`、`nodes{}`；节点可含 `implementation`（mode/notes/files/workspace/usage）、`test_attempts`、`reviews`、`gate` 与 `verification`（level/mode/unverified_scopes）。`render_trial_log` 导出人类可读日志与未验证范围汇总。
-- 交付物落盘 `artifacts/deliverables/<trial_id>/`：`app.py`、`index.html`、`README.md`、`manifest.json`、`smoke.json`；`manifest` 记录端口、模式（real/local-fallback）、文件清单与冒烟结果。重新生成先归档到 `versions/vN/`，支持回退。
+- 交付物落盘 `artifacts/deliverables/<trial_id>/`：`app.py`、`index.html`、`README.md`、`manifest.json`、`smoke.json`；`manifest` 记录端口、模式（real/local-fallback）、文件清单、冒烟结果以及 `persistence` / `persistence_file` / `persistence_smoke`。重新生成先归档到 `versions/vN/`，支持回退。
+- 交付物持久化按规格选择（`p6/delivery_smoke.py:wants_persistence`）：显式要求或 CRUD / 学习记录 / 账目类默认落盘到同目录 `data.json`（启动读取、变更后原子写盘，删除 `data.json` 即可复位演示）；纯展示类保持内存。`delivery_builder.py` 将决策同时注入后端生成提示词与本地规则补跑模板，并通过 `smoke_persistence` 做「写入探针 → 停服务 → 重启 → 断言数据仍在」的真实重启校验，失败会触发重试或拒绝交付。
 - 常用接口：
 
 ```text
