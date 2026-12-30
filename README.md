@@ -257,9 +257,7 @@ python -m p6 package
 - 模型配置见 `.env.example`：`LLM_API_KEY`、`LLM_BASE_URL`、`LLM_MODEL`，可选 `LLM_MAX_TOKENS` / `LLM_MAX_TOKENS_<ROLE>`；交付物生成另有 `P6_DELIVERY_MAX_TOKENS`（默认 32768，下限 4096）。
 - 无密钥时沙箱与 P6 走本地规则/mock，产物确定性、不联网；真实模型按 `AIResponse.usage` 记录 token，评审与试运行记录 `call_id / request_ref / response_ref / usage`，密钥仅末四位可见（`AIClient.masked()`）。网页从不输入、读取或保存 API Key。
 - `api.probe_dev_agent` 启动时探测网关并设置 `RUNTIME_MODEL_STATUS`；`P6_DEV_AGENT_AUTO_FALLBACK=0` 可关闭自动降级，`P6_DEV_AGENT=0` / `P6_DEV_AGENT_AUTO=0` 可关闭自动启用真实开发 Agent。发生 401/402/403/429/5xx 或连接超时时，开发节点发 `DEV_FALLBACK(mode=local-rule)` 并标 `L1`，交付物 `manifest.mode` 标 `local-fallback`；非模型异常写 `DEV_FAILED` 并转 `retry_dev`，不写假绿灯。
-- 2026-11-29 已用 `deepseek-chat` 跑通全链路；P4 作业3真实调用记录见 `docs/p4-assignment3.md` 与 `engineering-log/weekly/`。
-
-![模型与 API 配置页面](docs/readme-assets/model-api-settings.png)
+- 2026-11-29 已用 `deepseek-chat` 跑通全链路；P4 作业3真实调用记录见 `docs/p4-assignment3.md` 与 `engineering-log/weekly/`。配置界面见「当前已完成能力 → ⑧ 模型与 API 配置」。
 
 ---
 
