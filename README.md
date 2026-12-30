@@ -265,20 +265,15 @@ python -m p6 package
 
 ## 固定演示主线
 
-答辩建议按「真实数据 → 讨论 → 编排 → 执行 → 人工控制 → 证据回查」推进，对应 `docs/p6-demo-script.md` 与 `docs/p6-acceptance-cases.md`：
+答辩建议按「真实数据 → 讨论 → 编排 → 执行 → 人工控制 → 证据回查」推进，对应 `docs/p6-demo-script.md` 与 `docs/p6-acceptance-cases.md`（各步骤对应界面截图见「当前已完成能力 → 工作台界面导览」与「生成应用示例截图」，此处不再重复贴图）：
 
 1. **启动与自检**：`python -m p6 serve --port 3000 --open`，`GET /api/health` 查看状态与模型模式；打开 `http://127.0.0.1:3000/` 确认阶段进度条。
-   ![工作台首页](docs/ppt-assets/tab-intake.png)
 2. **讨论生成规格**：在「Agent 讨论生成规格」输入想法（可勾选在线模型），观察五角色提案、交叉质疑与共识；点「确认基线并进入设计」→「确认 Design Spec」，得到已冻结规格。
 3. **待澄清逐项确认**：对橙色卡片中的问题采纳推荐方案或自定义回答，观察推荐方案内容写入 `spec.context.clarifications`。
-   ![待澄清问题确认](docs/readme-assets/clarification-recommendations.png)
 4. **规格确认与可选评审**：在「规格确认」冻结规格；需要真实模型独立意见时在「真实模型评审」跑四角色评审并做人工 `ACCEPTED/REJECTED` 决定。
 5. **流程画布与锁版**：在「项目输入」或载入规格生成 DAG，校验波次后锁定版本（生成 SHA256 digest）；点击节点查看任务定义与证据。
-   ![流程画布](docs/ppt-assets/tab-canvas.png)
 6. **试运行与人工门禁**：在「运行工作台」创建试运行并一键推进；遇到 `WAITING_HUMAN` 时填写确认人、意见与证据引用后通过/驳回；节点检视器可查看 `verification` 等级与未验证范围。
-   ![运行工作台](docs/readme-assets/runtime-workbench-dag.png)
 7. **交付物与复盘**：试运行完成后生成前后端交付物（真实启动 + 接口冒烟），启动应用查看效果，或按意见重新生成/回退。
-   ![校园寻宝生成应用](docs/readme-assets/campus-hunt-landing.png)
 8. **历史任务与证据回查**：在「历史任务」按 `trial_id` 回查源码、日志、版本与证据；用 `python -m p6 verify` 与 `python -m p6 package` 复核持久化与发布包。
 
 ---
