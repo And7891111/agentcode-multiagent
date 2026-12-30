@@ -2,7 +2,7 @@
 
 > 生成日期：2026-11-24 · 基线提交：`dfd42e9`（merge: P5 visual console and report modules）
 > 生成方式：逐文件读代码 + 实跑 `python -m pytest -q`（113 passed, 4 subtests）与 `python -m orchestrator.demo`（产出 3 个产物 + `artifacts/reports/report.md` + `flowchart.md`）。
-> 口径：分工一律以 **P1 编排内核 / P2 分解 Agent / P3 质量门禁 / P4 沙箱执行 / P5 前端 / P6 骨架底座** 为准；`docs/team-roles.md`、`wbs/` 里的 1~6 号是上一阶段留档，不作为依据。
+> 口径：以 **P1 编排内核 / P2 分解 Agent / P3 质量门禁 / P4 沙箱执行 / P5 前端 / P6 骨架底座** 为模块基线；`wbs/` 里的 1~6 号为上一阶段留档，不作为依据。
 > 用法：每人只看自己那一节 + 「通用约定」；改完按每条的**验收**自查，再在群里报改动文件和验收命令输出。
 
 ---

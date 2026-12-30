@@ -21,7 +21,6 @@ REQUIRED_DOCS = (
     "docs/quality-standard.md",
     "docs/p6-demo-script.md",
     "docs/test-report.md",
-    "docs/team-roles.md",
     "docs/submission-checklist.md",
 )
 
@@ -34,7 +33,6 @@ README_SECTIONS = (
     "## 真实模型与离线降级",
     "## 固定演示主线",
     "## 数据库与交付物",
-    "## 团队分工",
     "## 已知限制",
 )
 

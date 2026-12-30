@@ -24,8 +24,7 @@ Node 骨架（P6 附加脚手架，可选）：
 
 > 两套内容语言不同、定位不同：Python 是项目实施主体，Node 是附加底座。Node 服务不依赖 Python，Python 也不需要启动 Node。
 
-> ⚠️ **分工口径**：本项目分工一律以 P1（编排内核）、P2（分解 Agent）、P3（评审打分）、P4（沙箱执行）、P5（前端）、P6（骨架底座）为准。
-> `docs/team-roles.md` 与 `engineering-log/`、`wbs/` 中的人员编号/姓名是上一阶段的历史留档，不作为本次分工依据。
+> ⚠️ **模块口径**：以 P1（编排内核）、P2（分解 Agent）、P3（评审打分）、P4（沙箱执行）、P5（前端）、P6（骨架底座）为准；`engineering-log/`、`wbs/` 中的人员编号/姓名为上一阶段历史留档。
 
 ## 2. 项目要求（必须遵守）
 
@@ -69,7 +68,7 @@ Node 骨架（P6 附加脚手架，可选）：
 | `engineering-log/` | 决策、风险、贡献、周报、评审 | 全员 | ✅ 文档完成 |
 | `docs/`（架构/分工/可视化） | 架构说明、汇报材料、可视化 | P1/P6 | ✅ 文档完成 |
 
-> 真实代码有 `orchestrator/core/`、`orchestrator/decomposer/`、`orchestrator/quality/`、`orchestrator/sandbox/`、`orchestrator/report/`、`frontend/` 和 `orchestrator/error_memory/`。`team-roles.md` 里的人员编号是上一阶段分工留档。
+> 真实代码有 `orchestrator/core/`、`orchestrator/decomposer/`、`orchestrator/quality/`、`orchestrator/sandbox/`、`orchestrator/report/`、`frontend/` 和 `orchestrator/error_memory/`。
 
 ## 4. 每人文件放置位置（P1~P6 职责与交付物）
 
@@ -84,7 +83,6 @@ Node 骨架（P6 附加脚手架，可选）：
 | **P5 前端** | 页面、状态展示、报告 | ✅ 已实现：七页控制台、SVG DAG、Mermaid、日志、质量追踪、运行报告；当前默认 mock 数据 | `frontend/`；real 模式待 P6 路由联调 |
 | **P6 骨架底座** | 附加脚手架、整合留档 | ✅ 文档完成：`engineering-log/`、整合材料 | `app.js`、`src/db/`、`src/routes/`、`tests/`、`.github/workflows/` |
 
-> 注：`docs/team-roles.md` 记录的是上一阶段的成员分工（1~6 号），与 P1~P6 角色划分不同，仅作历史留档。
 
 ## 5. 契约包与骨架对齐（关键）
 
@@ -212,6 +210,5 @@ PLANNED → WAITING → READY → RUNNING → REVIEW → COMPLETED
 | `orchestrator/contracts/interface-contracts.md` | 接口签名（services 实现以此为准） |
 | `orchestrator/contracts/state-machine.md` | 状态机与迁移表 |
 | `docs/p1-architecture.md` | 编排器模块边界与设计 |
-| `docs/team-roles.md` | 上一阶段分工留档（历史文档，不作为本次依据） |
 | `wbs/dependency-matrix.md` | 任务依赖关系（历史留档，仅参考） |
 | `engineering-log/decision-log.md` | 历史决策留档 |

@@ -29,7 +29,6 @@
 - 面向**大学软件工程课程答辩与流程验证**，不是线上生产部署。
 - 课程目标是可复用的研发流程与可追溯证据链；具体业务应用（校园寻宝打卡挑战赛、记账簿等）是验证流程的案例，不是项目唯一目标。
 - 两条执行路径明确区分：无密钥时走本地规则与确定性 mock（不声称生成实际软件）；配置 `LLM_API_KEY` 后走真实模型，并保留调用引用与 token 用量。
-- 与仓库早期 1–6 号分工留档（`docs/team-roles.md`）不同，当前实现口径以 **P1 编排内核 / P2 分解 Agent / P3 质量门禁 / P4 沙箱执行 / P5 前端与报告 / P6 集成骨架** 为准。
 
 ---
 
@@ -65,7 +64,6 @@
 | 测试报告 | [docs/test-report.md](docs/test-report.md) |
 | 当前架构 | [docs/current-architecture.md](docs/current-architecture.md) |
 | 质量标准 | [docs/quality-standard.md](docs/quality-standard.md) |
-| 团队分工 | [docs/team-roles.md](docs/team-roles.md) |
 | 演示脚本 | [docs/p6-demo-script.md](docs/p6-demo-script.md) |
 | 验收用例 | [docs/p6-acceptance-cases.md](docs/p6-acceptance-cases.md) |
 | 证据模板 | [docs/p6-evidence-templates.md](docs/p6-evidence-templates.md) |
@@ -271,8 +269,8 @@ python -m p6 package
 
 `python -m p6 readiness` 检查 7 项课程送检要求：
 
-1. 送检文档齐全（7 份：`README.md`、`docs/current-architecture.md`、`docs/quality-standard.md`、`docs/p6-demo-script.md`、`docs/test-report.md`、`docs/team-roles.md`、`docs/submission-checklist.md`）
-2. README 10 个章节完整
+1. 送检文档齐全（6 份：`README.md`、`docs/current-architecture.md`、`docs/quality-standard.md`、`docs/p6-demo-script.md`、`docs/test-report.md`、`docs/submission-checklist.md`）
+2. README 9 个章节完整
 3. README 无旧骨架过期口径
 4. 工作区无 `.env` / `.env.local`
 5. `.env.example` 仅含占位配置、无疑似真实密钥
@@ -346,11 +344,7 @@ GET  /api/deliveries · /api/studio/runtime-mode     # 交付物清单与运行�
 
 ---
 
-## 团队分工
-
-分工与提交复核的历史留档见 [docs/team-roles.md](docs/team-roles.md)、`wbs/`、`engineering-log/` 与 [docs/action-items.md](docs/action-items.md)，不作为当前运行或演示依据。
-
-### 版本迭代与工作区
+## 版本迭代与工作区
 
 - GitHub 主库 `And7891111/agentcode-multiagent` `master` 16 次提交（2026-12-15 → 12-30）；早期主线 `Desktop\taskflow` 81 次提交（2026-11-16 → 11-30）。
 - 案例公开库：[campus-scavenger-hunt](https://github.com/And7891111/campus-scavenger-hunt)、[kaoyan-vocab-mvp](https://github.com/And7891111/kaoyan-vocab-mvp)、[personal-budget-ledger](https://github.com/And7891111/personal-budget-ledger)、[case-project-1](https://github.com/And7891111/case-project-1)。

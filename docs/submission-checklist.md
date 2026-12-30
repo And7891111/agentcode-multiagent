@@ -6,8 +6,8 @@
 
 | # | 检查项 | 状态 | 证据 / 说明 |
 | --- | --- | --- | --- |
-| 1 | 送检文档齐全 | 通过 | `README.md`、`docs/current-architecture.md`、`docs/quality-standard.md`、`docs/p6-demo-script.md`、`docs/test-report.md`、`docs/team-roles.md`、`docs/submission-checklist.md` |
-| 2 | README 章节完整 | 通过 | 含 `readiness.py` 要求的全部 10 个章节 |
+| 1 | 送检文档齐全 | 通过 | `README.md`、`docs/current-architecture.md`、`docs/quality-standard.md`、`docs/p6-demo-script.md`、`docs/test-report.md`、`docs/submission-checklist.md` |
+| 2 | README 章节完整 | 通过 | 含 `readiness.py` 要求的全部 9 个章节 |
 | 3 | README 无旧版过期口径 | 通过 | 已移除「真实业务 API 联调待完成」等旧骨架表述 |
 | 4 | 工作区无真实密钥文件 | 通过 | 本地 `.env` 备份至工作区外，仓库与工作区不留密钥；需要真实模型时按 `.env.example` 临时配置或用环境变量 |
 | 5 | 环境变量模板安全 | 通过 | `.env.example` 仅含占位值 `your-api-key-here` |
