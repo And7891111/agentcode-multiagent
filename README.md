@@ -348,18 +348,13 @@ GET  /api/deliveries · /api/studio/runtime-mode     # 交付物清单与运行�
 
 ## 团队分工
 
-按 P1–P6 模块协作，分工基线见 `docs/action-items.md`：
+分工与提交复核的历史留档见 [docs/team-roles.md](docs/team-roles.md)、`wbs/`、`engineering-log/` 与 [docs/action-items.md](docs/action-items.md)，不作为当前运行或演示依据。
 
-| 模块 | 主要职责 | 主要目录 |
-| --- | --- | --- |
-| P1 | 编排内核、状态机、事件与运行记录、版本快照与执行控制 | `orchestrator/core/`、`orchestrator/architecture/`、`orchestrator/contracts/` |
-| P2 | 需求分解、任务图与验收条件、DAG 校验 | `orchestrator/decomposer/` |
-| P3 | 质量门禁、规则评分、退回与人工复核 | `orchestrator/quality/` |
-| P4 | 沙箱调用、开发 Agent、隔离工作区、验证执行器与尝试台账 | `orchestrator/sandbox/` |
-| P5 | Studio 控制台、流程可视化、证据与时间线展示 | `frontend/`、`orchestrator/report/` |
-| P6 | API 与 SQLite 持久化、讨论与评审、试运行与交付物、送检与发布包 | `p6/`、`scripts/` |
+### 版本迭代与工作区
 
-`docs/team-roles.md` 与 `wbs/`、部分 `engineering-log/` 中 1–6 号分工为第一周历史留档，保留作过程证据，不作为当前运行或演示依据。提交与复核规则见 `docs/action-items.md`（状态只走 `transition_task()`、测试数以实跑为准、每次提交前跑通 `orchestrator.demo`）。版本迭代记录：GitHub `main` 8 次提交（2026-12-15 → 12-26）；早期主线 `taskflow` 81 次提交（2026-11-16 → 11-30）；完整梳理见 `送审/工程笔记.md`。
+- GitHub 主库 `And7891111/agentcode-multiagent` `master` 16 次提交（2026-12-15 → 12-30）；早期主线 `Desktop\taskflow` 81 次提交（2026-11-16 → 11-30）。
+- 案例公开库：[campus-scavenger-hunt](https://github.com/And7891111/campus-scavenger-hunt)、[kaoyan-vocab-mvp](https://github.com/And7891111/kaoyan-vocab-mvp)、[personal-budget-ledger](https://github.com/And7891111/personal-budget-ledger)、[case-project-1](https://github.com/And7891111/case-project-1)。
+- 完整梳理见 [送审/工程笔记.md](送审/工程笔记.md)。
 
 ---
 
