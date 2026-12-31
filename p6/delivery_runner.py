@@ -57,6 +57,16 @@ def _pid_alive(pid: int) -> bool:
     except PermissionError:
         return True
     except OSError:
+        # Windows 下独立进程可能使 os.kill(pid, 0) 返回 WinError 87，
+        # 用 OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION) 复核存活状态。
+        if os.name == "nt":
+            import ctypes
+
+            kernel32 = ctypes.windll.kernel32
+            handle = kernel32.OpenProcess(0x1000, False, pid)
+            if handle:
+                kernel32.CloseHandle(handle)
+                return True
         return False
 
 
