@@ -1,0 +1,145 @@
+{
+  "ok": true,
+  "trial_id": "TRIAL-022788cbd6ac422e9f89af5ea9bf7912",
+  "project": "个人预算记账系统（一期）",
+  "mode": "real",
+  "files": [
+    "app.py",
+    "index.html",
+    "README.md"
+  ],
+  "port": 3136,
+  "run": "python app.py",
+  "url": "http://127.0.0.1:3136/",
+  "brief": "项目名称：个人预算记账系统（一期）\n项目目标：做一个个人预算记账系统：按月给分类设置预算，支出先保存为草稿、复核后入账，已入账记录可作废并保留痕迹，查看当月支出月报与超预算预警，导出当月已入账记录 CSV，数据持久化到 SQLite。\n目标用户：个人用户（单人本地使用，无需登录与权限）\n约束：一期限定单用户本地使用，不做多用户与权限、云同步、银行或支付渠道自动导入、多币种与汇率、历史月份对比、移动端与通知推送。；作废采用状态变更而非物理删除，作废为终态不可恢复，原因必填；月报、预警与导出只统计已入账且未作废记录。；预算周期固定为自然月，金额以单一币种整数分存储，跨月记录按支出日期归属月份。；预警与月报按已入账记录实时计算，不做定时任务与推送；CSV导出流式生成。；技术实现收敛为SQLite加轻量后端或桌面壳，不引入消息队列、独立缓存与复杂前端框架。；复核入账为草稿进入统计的必经步骤，但草稿与作废作为可选分支，不阻塞主路径设预算→记支出→复核入账→看月报。\nFR-1 分类月度预算设置 | 验收：用户可为当月某分类设置预算金额，以月份+分类为唯一键；金额以整数分存储、单一币种；重复设置同一月份+分类时更新而非新增；当月无预算时月报页给出设置引导。\nFR-2 支出草稿与复核入账 | 验收：新增支出默认保存为草稿，草稿不计入月报合计与超预算预警；复核入账后状态变为已入账，月报合计与预警立即刷新；重复复核同一草稿被拒绝且不产生重复入账；草稿不可作废、不可导出。\nFR-3 已入账记录作废留痕 | 验收：仅已入账记录可作废，作废为终态不可恢复；作废原因必填；作废后原记录保留并记录作废时间与原因，追加审计日志；作废记录从月报合计、预警与CSV导出中排除，月报单列已作废金额供核对。\nFR-4 当月月报与超预算预警 | 验收：月报按当月已入账且未作废记录实时聚合；仅当某分类已入账合计严格大于预算时触发超预算预警，等于预算不预警；月报页显式提示待复核草稿数量，并区分已入账超支与含草稿预计超支。",
+  "smoke": {
+    "ok": true,
+    "stage": "api",
+    "checks": [
+      {
+        "name": "首页",
+        "method": "GET",
+        "path": "/",
+        "status": 200,
+        "ok": true,
+        "content_type": "text/html; charset=utf-8",
+        "body_excerpt": "<!DOCTYPE html>\r\n<html lang=\"zh-CN\">\r\n<head>\r\n<script>\r\n/* P6 兼容层：直接双击打开本文件时，自动把接口请求转发到本地后端 */\r\n(function () {\r\n  var BASE = 'http://127.0.0.1:3135';\r\n  var HINT = '无法连接后端（' + BASE + '）。请在该目录执行 python",
+        "error": ""
+      },
+      {
+        "name": "配置接口",
+        "method": "GET",
+        "path": "/api/config",
+        "status": 200,
+        "ok": true,
+        "content_type": "application/json; charset=utf-8",
+        "body_excerpt": "{\"app\": \"考研英语单词背诵网站 MVP\", \"version\": \"1.0.0\", \"schema_version\": 1, \"default_port\": 3135, \"intervals\": [1, 2, 4, 7, 15, 30], \"statuses\": [\"new\", \"learning\", \"reviewing\", \"mastered\"], \"question_types\": ",
+        "error": ""
+      },
+      {
+        "name": "接口探测-1",
+        "method": "GET",
+        "path": "/api/categories",
+        "status": 404,
+        "ok": true,
+        "content_type": "application/json; charset=utf-8",
+        "body_excerpt": "{\"error\": \"接口不存在\", \"code\": \"E_NOT_FOUND\"}",
+        "error": ""
+      },
+      {
+        "name": "接口探测-2",
+        "method": "GET",
+        "path": "/api/budgets",
+        "status": 404,
+        "ok": true,
+        "content_type": "application/json; charset=utf-8",
+        "body_excerpt": "{\"error\": \"接口不存在\", \"code\": \"E_NOT_FOUND\"}",
+        "error": ""
+      },
+      {
+        "name": "接口探测-3",
+        "method": "GET",
+        "path": "/api/expenses",
+        "status": 404,
+        "ok": true,
+        "content_type": "application/json; charset=utf-8",
+        "body_excerpt": "{\"error\": \"接口不存在\", \"code\": \"E_NOT_FOUND\"}",
+        "error": ""
+      },
+      {
+        "name": "接口探测-4",
+        "method": "GET",
+        "path": "/api/report",
+        "status": 404,
+        "ok": true,
+        "content_type": "application/json; charset=utf-8",
+        "body_excerpt": "{\"error\": \"接口不存在\", \"code\": \"E_NOT_FOUND\"}",
+        "error": ""
+      },
+      {
+        "name": "接口探测-5",
+        "method": "GET",
+        "path": "/api/export.csv",
+        "status": 404,
+        "ok": true,
+        "content_type": "application/json; charset=utf-8",
+        "body_excerpt": "{\"error\": \"接口不存在\", \"code\": \"E_NOT_FOUND\"}",
+        "error": ""
+      },
+      {
+        "name": "接口探测-6",
+        "method": "GET",
+        "path": "/api/expenses/",
+        "status": 404,
+        "ok": true,
+        "content_type": "application/json; charset=utf-8",
+        "body_excerpt": "{\"error\": \"接口不存在\", \"code\": \"E_NOT_FOUND\"}",
+        "error": ""
+      },
+      {
+        "name": "接口探测-7",
+        "method": "POST",
+        "path": "/api/categories",
+        "status": 404,
+        "ok": true,
+        "content_type": "application/json; charset=utf-8",
+        "body_excerpt": "{\"error\": \"接口不存在\", \"code\": \"E_NOT_FOUND\"}",
+        "error": ""
+      },
+      {
+        "name": "接口探测-8",
+        "method": "POST",
+        "path": "/api/budgets",
+        "status": 404,
+        "ok": true,
+        "content_type": "application/json; charset=utf-8",
+        "body_excerpt": "{\"error\": \"接口不存在\", \"code\": \"E_NOT_FOUND\"}",
+        "error": ""
+      },
+      {
+        "name": "接口探测-9",
+        "method": "POST",
+        "path": "/api/expenses",
+        "status": 404,
+        "ok": true,
+        "content_type": "application/json; charset=utf-8",
+        "body_excerpt": "{\"error\": \"接口不存在\", \"code\": \"E_NOT_FOUND\"}",
+        "error": ""
+      },
+      {
+        "name": "接口探测-10",
+        "method": "POST",
+        "path": "/api/expenses/",
+        "status": 404,
+        "ok": true,
+        "content_type": "application/json; charset=utf-8",
+        "body_excerpt": "{\"error\": \"接口不存在\", \"code\": \"E_NOT_FOUND\"}",
+        "error": ""
+      }
+    ],
+    "port": 3136,
+    "url": "http://127.0.0.1:3136/"
+  },
+  "feedback": "",
+  "current_version": "current"
+}

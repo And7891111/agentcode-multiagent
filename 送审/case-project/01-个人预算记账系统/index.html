@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script>
+/* P6 兼容层：直接双击打开本文件时，自动把接口请求转发到本地后端 */
+(function () {
+  var BASE = 'http://127.0.0.1:3136';
+  var HINT = '无法连接后端（' + BASE + '）。请在该目录执行 python app.py --port 3136，再访问 ' + BASE;
+  function p6Banner(message) {
+    var box = document.getElementById('p6-request-banner');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'p6-request-banner';
+      box.setAttribute('role', 'alert');
+      box.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;padding:10px 16px;' +
+        'background:#b91c1c;color:#fff;font:14px/1.5 sans-serif;text-align:center;';
+      document.body.appendChild(box);
+    }
+    box.textContent = message;
+    box.style.display = 'block';
+    clearTimeout(box._p6Timer);
+    box._p6Timer = setTimeout(function () { box.style.display = 'none'; }, 5000);
+  }
+  window.p6Banner = p6Banner;
+  var original = window.fetch;
+  window.fetch = function (input, init) {
+    var url = typeof input === 'string' ? input : (input && input.url) || '';
+    if (location.protocol === 'file:' && url.charAt(0) === '/') {
+      url = BASE + url;
+    }
+    return original.call(window, url, init).catch(function (error) {
+      var message = (error && error.message) || '';
+      if (message.indexOf('Could not connect') >= 0 || message.indexOf('Failed to fetch') >= 0) {
+        p6Banner(HINT);
+        throw new Error(HINT);
+      }
+      p6Banner('请求失败：' + message);
+      throw error;
+    });
+  };
+})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>青芽记账 · 个人预算记账系统</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--g:#2FA36B;--gd:#173B2C;--bg:#F6FBF8;--line:#D5EBDE;--muted:#6B8A7A;--red:#D9534F}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--gd);line-height:1.5}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:10px;font-size:14px;transition:.18s}
+button:disabled{opacity:.55;cursor:not-allowed}
+input,select,textarea{font-family:inherit;font-size:14px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--gd);outline:none;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3px rgba(47,163,107,.13)}
+.btn{background:var(--g);color:#fff;padding:9px 16px;font-weight:600}
+.btn:hover:not(:disabled){background:#268a5a;transform:translateY(-1px)}
+.btn-ghost{background:#fff;color:var(--g);border:1px solid var(--line);padding:9px 16px;font-weight:600}
+.btn-ghost:hover:not(:disabled){border-color:var(--g);background:#F0FAF4}
+.btn-danger{background:#fff;color:var(--red);border:1px solid #F0C9C7;padding:7px 13px;font-weight:600}
+.btn-danger:hover:not(:disabled){background:#FDF3F2}
+.btn-sm{padding:6px 12px;font-size:13px}
+/* landing */
+#landing{min-height:100vh;background:linear-gradient(160deg,#EAF7F0 0%,#F6FBF8 45%,#fff 100%);position:relative;overflow:hidden}
+.blob{position:absolute;border-radius:50%;filter:blur(2px);opacity:.5;pointer-events:none}
+.b1{width:340px;height:340px;background:radial-gradient(circle at 30% 30%,#BFEBD3,#EAF7F0);top:-90px;right:-70px}
+.b2{width:220px;height:220px;background:radial-gradient(circle at 30% 30%,#D6F2E3,#F6FBF8);bottom:60px;left:-70px}
+.land-wrap{max-width:1120px;margin:0 auto;padding:26px 24px 60px;position:relative;z-index:2}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px}
+.brand .logo{width:38px;height:38px;border-radius:12px;background:var(--g);display:grid;place-items:center;color:#fff;font-size:19px;box-shadow:0 6px 16px rgba(47,163,107,.3)}
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:36px;align-items:center;margin-top:44px}
+.hero h1{font-size:42px;line-height:1.22;letter-spacing:-.5px}
+.hero h1 span{color:var(--g)}
+.hero p{color:var(--muted);font-size:16px;margin:16px 0 26px;max-width:460px}
+.hero-actions{display:flex;gap:12px;flex-wrap:wrap}
+.hero-actions .btn,.hero-actions .btn-ghost{padding:12px 24px;font-size:15px}
+.hero-art{display:grid;place-items:center}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:52px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:0 8px 22px rgba(23,59,44,.05)}
+.stat b{display:block;font-size:26px;color:var(--g)}
+.stat span{font-size:13px;color:var(--muted)}
+.entries{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:26px}
+.entry{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 8px 22px rgba(23,59,44,.05);cursor:pointer;transition:.2s}
+.entry:hover{transform:translateY(-5px);box-shadow:0 16px 34px rgba(47,163,107,.16);border-color:#B7E3CB}
+.entry .ico{width:46px;height:46px;border-radius:14px;background:#EAF7F0;display:grid;place-items:center;font-size:22px;margin-bottom:12px}
+.entry h3{font-size:17px;margin-bottom:6px}
+.entry p{font-size:13.5px;color:var(--muted)}
+.entry .go{margin-top:14px;color:var(--g);font-weight:700;font-size:13.5px}
+/* app */
+#app{display:none;min-height:100vh}
+.layout{display:grid;grid-template-columns:236px 1fr;min-height:100vh}
+.side{background:var(--gd);color:#DCEFE4;padding:22px 16px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+.side .brand{color:#fff;font-size:17px;margin-bottom:18px}
+.side .brand .logo{background:var(--g)}
+.nav{display:flex;flex-direction:column;gap:4px}
+.nav button{background:transparent;color:#B9D6C7;text-align:left;padding:11px 14px;border-radius:11px;font-size:14.5px;font-weight:600;display:flex;gap:9px;align-items:center}
+.nav button:hover{background:rgba(255,255,255,.08);color:#fff}
+.nav button.on{background:var(--g);color:#fff;box-shadow:0 6px 16px rgba(47,163,107,.35)}
+.side .mascot{margin-top:auto;display:grid;place-items:center;padding:10px 0 4px}
+.side .back{background:rgba(255,255,255,.1);color:#DCEFE4;padding:10px;border-radius:11px;font-size:13.5px;font-weight:600;margin-top:10px}
+.side .back:hover{background:rgba(255,255,255,.18)}
+.main{padding:20px 26px 50px;min-width:0}
+.topbar{display:flex;gap:12px;align-items:center;margin-bottom:20px;flex-wrap:wrap}
+.search{flex:1;min-width:200px;position:relative}
+.search input{padding-left:36px;border-radius:12px}
+.search .si{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.month-pick{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:5px 10px}
+.month-pick input{border:none;padding:4px 2px;width:132px;box-shadow:none!important}
+.page{display:none}
+.page.on{display:block}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 8px 22px rgba(23,59,44,.05);margin-bottom:18px}
+.card h2{font-size:16.5px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
+.field label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:5px;font-weight:600}
+.msg{padding:10px 14px;border-radius:11px;font-size:13.5px;margin-bottom:14px;display:none}
+.msg.ok{display:block;background:#EAF7F0;color:#1E7A4E;border:1px solid #BFE7D2}
+.msg.err{display:block;background:#FDF3F2;color:#B23B37;border:1px solid #F0C9C7}
+.list{display:flex;flex-direction:column;gap:10px}
+.item{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:#fff;transition:.18s}
+.item:hover{border-color:#B7E3CB;box-shadow:0 8px 20px rgba(47,163,107,.1)}
+.item-head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.item-title{font-weight:700;font-size:15px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.item-sub{font-size:12.5px;color:var(--muted);margin-top:4px}
+.amt{font-weight:800;color:var(--gd);font-size:16px}
+.tag{font-size:11.5px;padding:2px 9px;border-radius:20px;font-weight:700}
+.t-draft{background:#EEF4F1;color:#5C7A6B}
+.t-posted{background:#EAF7F0;color:#1E7A4E}
+.t-voided{background:#FDF3F2;color:#B23B37}
+.t-over{background:#FDF3F2;color:#B23B37}
+.t-warn{background:#EAF7F0;color:#1E7A4E}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.inline-form{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.inline-form .field{flex:1;min-width:180px}
+.empty{text-align:center;padding:34px 16px;color:var(--muted)}
+.empty p{margin-top:10px;font-size:14px}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.kpi .k{background:#fff;border:1px solid var(--line);border-radius:15px;padding:16px;box-shadow:0 8px 22px rgba(23,59,44,.05)}
+.kpi .k span{font-size:12.5px;color:var(--muted)}
+.kpi .k b{display:block;font-size:22px;margin-top:4px}
+.bar{height:8px;background:#EEF4F1;border-radius:6px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--g);border-radius:6px}
+.bar i.over{background:var(--red)}
+.audit{font-size:12.5px;color:var(--muted);margin-top:8px;padding-left:12px;border-left:2px solid var(--line)}
+@media(max-width:900px){.hero{grid-template-columns:1fr}.entries,.stats,.kpi,.grid2,.grid3{grid-template-columns:1fr}.layout{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center}.side .mascot{display:none}.nav{flex-direction:row;flex-wrap:wrap}}
+</style>
+</head>
+<body>
+
+<!-- ============ 入口页 ============ -->
+<div id="landing">
+  <div class="blob b1"></div><div class="blob b2"></div>
+  <div class="land-wrap">
+    <div class="brand"><div class="logo">🌱</div>青芽记账</div>
+    <div class="hero">
+      <div>
+        <h1>把每一笔支出<br>都<span>安排得明明白白</span> ✨</h1>
+        <p>📚 按月给分类设预算，支出先存草稿、复核后入账，已入账可作废留痕，实时查看月报与超预算预警，一键导出 CSV。</p>
+        <div class="hero-actions">
+          <button class="btn" onclick="enterApp('report')">进入应用 →</button>
+          <button class="btn-ghost" onclick="enterApp('expenses')">✍️ 记一笔支出</button>
+        </div>
+      </div>
+      <div class="hero-art">
+        <svg width="330" height="290" viewBox="0 0 330 290" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="165" cy="262" rx="118" ry="16" fill="#E3F3EA"/>
+          <circle cx="272" cy="58" r="26" fill="#EAF7F0"/>
+          <circle cx="52" cy="96" r="16" fill="#EAF7F0"/>
+          <rect x="96" y="150" width="140" height="96" rx="16" fill="#2FA36B"/>
+          <rect x="108" y="162" width="116" height="72" rx="10" fill="#fff"/>
+          <rect x="120" y="176" width="52" height="9" rx="4.5" fill="#BFE7D2"/>
+          <rect x="120" y="194" width="80" height="9" rx="4.5" fill="#D5EBDE"/>
+          <rect x="120" y="212" width="40" height="9" rx="4.5" fill="#D5EBDE"/>
+          <circle cx="166" cy="112" r="46" fill="#fff" stroke="#2FA36B" stroke-width="5"/>
+          <circle cx="150" cy="106" r="5.5" fill="#173B2C"/>
+          <circle cx="182" cy="106" r="5.5" fill="#173B2C"/>
+          <path d="M150 124 Q166 138 182 124" stroke="#173B2C" stroke-width="5" stroke-linecap="round" fill="none"/>
+          <circle cx="138" cy="120" r="6" fill="#EAF7F0"/>
+          <circle cx="194" cy="120" r="6" fill="#EAF7F0"/>
+          <path d="M166 66 L166 44" stroke="#2FA36B" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="166" cy="38" r="9" fill="#2FA36B"/>
+          <rect x="60" y="196" width="34" height="50" rx="8" fill="#BFE7D2"/>
+          <rect x="238" y="186" width="34" height="60" rx="8" fill="#D5EBDE"/>
+          <path d="M250 176 L250 150" stroke="#2FA36B" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="250" cy="144" r="8" fill="#2FA36B"/>
+        </svg>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="s-cat">–</b><span>📂 分类数量</span></div>
+      <div class="stat"><b id="s-bud">–</b><span>🎯 本月预算分类</span></div>
+      <div class="stat"><b id="s-post">–</b><span>✅ 本月已入账</span></div>
+      <div class="stat"><b id="s-draft">–</b><span>📝 待复核草稿</span></div>
+    </div>
+    <div class="entries">
+      <div class="entry" onclick="enterApp('budgets')"><div class="ico">🎯</div><h3>分类月度预算</h3><p>为当月每个分类设置预算金额，重复设置自动更新。</p><div class="go">去设置 →</div></div>
+      <div class="entry" onclick="enterApp('expenses')"><div class="ico">✍️</div><h3>支出草稿与复核</h3><p>新增支出默认草稿，复核入账后才计入统计。</p><div class="go">去记账 →</div></div>
+      <div class="entry" onclick="enterApp('report')"><div class="ico">📊</div><h3>月报与预警</h3><p>实时聚合当月支出，超预算立即预警，可导出 CSV。</p><div class="go">看月报 →</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 应用内页 ============ -->
+<div id="app">
+  <div class="layout">
+    <aside class="side">
+      <div class="brand"><div class="logo">🌱</div>青芽记账</div>
+      <nav class="nav">
+        <button data-page="report" onclick="go('report')">📊 月报与预警</button>
+        <button data-page="budgets" onclick="go('budgets')">🎯 分类预算</button>
+        <button data-page="expenses" onclick="go('expenses')">✍️ 支出记录</button>
+        <button data-page="categories" onclick="go('categories')">📂 分类管理</button>
+      </nav>
+      <div class="mascot">
+        <svg width="120" height="96" viewBox="0 0 120 96" fill="none">
+          <ellipse cx="60" cy="88" rx="42" ry="7" fill="rgba(255,255,255,.12)"/>
+          <rect x="26" y="34" width="68" height="48" rx="12" fill="#2FA36B"/>
+          <rect x="34" y="42" width="52" height="32" rx="8" fill="#fff"/>
+          <circle cx="48" cy="56" r="3.5" fill="#173B2C"/><circle cx="72" cy="56" r="3.5" fill="#173B2C"/>
+          <path d="M50 66 Q60 73 70 66" stroke="#173B2C" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+          <path d="M60 34 L60 20" stroke="#BFE7D2" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="60" cy="15" r="7" fill="#BFE7D2"/>
+        </svg>
+      </div>
+      <button class="back" onclick="backLanding()">← 返回入口页</button>
+    </aside>
+    <main class="main">
+      <div class="topbar">
+        <div class="search"><span class="si">🔍</span><input id="q" placeholder="搜索分类 / 备注 / 状态…" oninput="renderAll()"></div>
+        <div class="month-pick">📅 <input type="month" id="month" onchange="onMonthChange()"></div>
+        <button class="btn-ghost btn-sm" onclick="refreshAll()">🔄 刷新</button>
+      </div>
+      <div id="globalMsg" class="msg"></div>
+
+      <!-- 月报 -->
+      <section class="page" id="page-report">
+        <div class="kpi">
+          <div class="k"><span>🎯 预算合计</span><b id="k-budget">–</b></div>
+          <div class="k"><span>✅ 已入账合计</span><b id="k-posted">–</b></div>
+          <div class="k"><span>📝 草稿合计</span><b id="k-draft">–</b></div>
+          <div class="k"><span>🗑️ 已作废合计</span><b id="k-voided">–</b></div>
+        </div>
+        <div class="card">
+          <h2>⚠️ 超预算预警 <span id="warnCount" class="tag t-warn"></span></h2>
+          <div id="warnBox"></div>
+        </div>
+        <div class="card">
+          <h2>📊 分类月报明细</h2>
+          <div id="reportBox"></div>
+        </div>
+        <div class="card">
+          <h2>📤 导出当月已入账记录</h2>
+          <p style="font-size:13.5px;color:var(--muted);margin-bottom:12px">仅导出已入账且未作废的记录，CSV 文件包含 id、日期、分类、金额（分）、备注、入账时间。</p>
+          <button class="btn" onclick="exportCsv()">⬇️ 导出 CSV</button>
+        </div>
+      </section>
+
+      <!-- 预算 -->
+      <section class="page" id="page-budgets">
+        <div class="card">
+          <h2>🎯 设置当月分类预算</h2>
+          <div class="form-row">
+            <div class="field"><label>分类 *</label><select id="b-cat"></select></div>
+            <div class="field"><label>预算金额（元）*</label><input id="b-amt" type="number" min="0" step="0.01" placeholder="例如 1500"></div>
+            <div class="field"><button class="btn" id="b-submit" onclick="saveBudget()">💾 保存预算</button></div>
+          </div>
+          <p style="font-size:12.5px;color:var(--muted);margin-top:10px">同一月份 + 分类重复设置会更新原预算，不会新增。</p>
+        </div>
+        <div class="card"><h2>📋 本月预算列表</h2><div id="budgetBox"></div></div>
+      </section>
+
+      <!-- 支出 -->
+      <section class="page" id="page-expenses">
+        <div class="card">
+          <h2>✍️ 新增支出（默认保存为草稿）</h2>
+          <div class="form-row">
+            <div class="field"><label>分类 *</label><select id="e-cat"></select></div>
+            <div class="field"><label>金额（元）*</label><input id="e-amt" type="number" min="0.01" step="0.01" placeholder="例如 35.50"></div>
+            <div class="field"><label>支出日期 *</label><input id="e-date" type="date"></div>
+            <div class="field"><label>备注</label><input id="e-note" placeholder="例如 午餐"></div>
+            <div class="field"><button class="btn" id="e-submit" onclick="createExpense()">📝 保存草稿</button></div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>📋 支出记录</h2>
+          <div class="form-row" style="margin-bottom:14px">
+            <div class="field"><label>状态筛选</label><select id="f-status" onchange="renderAll()"><option value="">全部状态</option><option value="draft">📝 草稿</option><option value="posted">✅ 已入账</option><option value="voided">🗑️ 已作废</option></select></div>
+            <div class="field"><label>分类筛选</label><select id="f-cat" onchange="renderAll()"></select></div>
+          </div>
+          <div id="expenseBox"></div>
+        </div>
+      </section>
+
+      <!-- 分类 -->
+      <section class="page" id="page-categories">
+        <div class="card">
+          <h2>📂 新增分类</h2>
+          <div class="form-row">
+            <div class="field"><label>分类名称 *</label><input id="c-name" placeholder="例如 餐饮"></div>
+            <div class="field"><button class="btn" id="c-submit" onclick="createCategory()">➕ 添加分类</button></div>
+          </div>
+        </div>
+        <div class="card"><h2>📋 分类列表</h2><div id="catBox"></div></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+const API='';
+let state={cats:[],budgets:[],expenses:[],report:null,month:''};
+const $=id=>document.getElementById(id);
+const yuan=c=>(c/100).toFixed(2);
+const toCents=v=>{const n=Number(v);return Number.isFinite(n)?Math.round(n*100):NaN};
+function msg(el,text,ok){el.className='msg '+(ok?'ok':'err');el.textContent=text;if(ok)setTimeout(()=>{if(el.textContent===text)el.className='msg'},4000)}
+function gmsg(t,ok){msg($('globalMsg'),t,ok)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function api(path,opt){
+  let r;
+  try{r=await fetch(API+path,opt)}catch(e){throw new Error('无法连接后端，请先执行 python app.py --port 3136 再访问')}
+  let data=null;try{data=await r.json()}catch(e){}
+  if(!r.ok){throw new Error((data&&data.error)||('请求失败（'+r.status+'），请确认已执行 python app.py --port 3136'))}
+  return data;
+}
+function curMonth(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+function enterApp(page){$('landing').style.display='none';$('app').style.display='block';go(page||'report');refreshAll()}
+function backLanding(){$('app').style.display='none';$('landing').style.display='block';loadStats()}
+function go(p){document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));$('page-'+p).classList.add('on');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.page===p))}
+function onMonthChange(){state.month=$('month').value||curMonth();refreshAll()}
+
+async function loadStats(){
+  try{
+    const m=curMonth();
+    const [c,r]=await Promise.all([api('/api/categories'),api('/api/report?month='+m)]);
+    $('s-cat').textContent=c.items.length;
+    $('s-bud').textContent=r.items.filter(i=>i.budget_cents!==null).length;
+    $('s-post').textContent='¥'+yuan(r.total_posted_cents);
+    $('s-draft').textContent=r.draft_count;
+  }catch(e){$('s-cat').textContent='–';$('s-bud').textContent='–';$('s-post').textContent='–';$('s-draft').textContent='–'}
+}
+async function refreshAll(){
+  if(!state.month)state.month=$('month').value||curMonth();
+  $('month').value=state.month;
+  try{
+    const [c,b,e,r]=await Promise.all([
+      api('/api/categories'),
+      api('/api/budgets?month='+state.month),
+      api('/api/expenses?month='+state.month),
+      api('/api/report?month='+state.month)
+    ]);
+    state.cats=c.items;state.budgets=b.items;state.expenses=e.items;state.report=r;
+    fillSelects();renderAll();
+  }catch(err){gmsg('❌ '+err.message,false)}
+}
+function fillSelects(){
+  const opts=state.cats.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  ['b-cat','e-cat'].forEach(id=>{const el=$(id),v=el.value;el.innerHTML=opts||'<option value="">请先创建分类</option>';if(v)el.value=v});
+  const f=$('f-cat'),fv=f.value;f.innerHTML='<option value="">全部分类</option>'+opts;if(fv)f.value=fv;
+}
+function matchQ(txt){const q=($('q').value||'').trim().toLowerCase();return !q||txt.toLowerCase().includes(q)}
+function renderAll(){renderReport();renderBudgets();renderExpenses();renderCats()}
+
+function renderReport(){
+  const r=state.report;if(!r)return;
+  $('k-budget').textContent='¥'+yuan(r.total_budget_cents);
+  $('k-posted').textContent='¥'+yuan(r.total_posted_cents);
+  $('k-draft').textContent='¥'+yuan(r.total_draft_cents);
+  $('k-voided').textContent='¥'+yuan(r.total_voided_cents);
+  $('warnCount').textContent=r.warnings.length+' 条';
+  const wb=$('warnBox');
+  if(!r.has_budget){wb.innerHTML=`<div class="empty"><svg width="90" height="80" viewBox="0 0 90 80"><ellipse cx="45" cy="72" rx="32" ry="6" fill="#E3F3EA"/><rect x="20" y="26" width="50" height="40" rx="10" fill="#2FA36B"/><rect x="27" y="33" width="36" height="26" rx="6" fill="#fff"/><circle cx="37" cy="44" r="3" fill="#173B2C"/><circle cx="53" cy="44" r="3" fill="#173B2C"/><path d="M38 52 Q45 57 52 52" stroke="#173B2C" stroke-width="3" stroke-linecap="round" fill="none"/></svg><p>本月还没有设置任何预算 🎯<br>请先到「分类预算」为分类设置预算金额。</p><button class="btn btn-sm" style="margin-top:12px" onclick="go('budgets')">去设置预算 →</button></div>`}
+  else if(!r.warnings.length){wb.innerHTML='<div class="empty"><p>🎉 太棒了，本月暂无超预算预警！</p></div>'}
+  else{wb.innerHTML='<div class="list">'+r.warnings.map(w=>{
+    const isP=w.type==='posted_over';
+    return `<div class="item"><div class="item-head"><div class="item-title">${isP?'🚨':'⚠️'} ${esc(w.category_name)} <span class="tag ${isP?'t-over':'t-warn'}">${isP?'已入账超支':'含草稿预计超支'}</span></div><div class="amt" style="color:var(--red)">超出 ¥${yuan(w.over_cents)}</div></div><div class="item-sub">预算 ¥${yuan(w.budget_cents)} · 已入账 ¥${yuan(w.posted_cents)}${isP?'':' · 草稿 ¥'+yuan(w.draft_cents)+' · 预计 ¥'+yuan(w.expected_cents)}</div></div>`
+  }).join('')+'</div>'}
+  const box=$('reportBox');
+  const items=r.items.filter(i=>matchQ(i.category_name));
+  if(!items.length){box.innerHTML='<div class="empty"><p>暂无分类数据，请先创建分类 📂</p></div>';return}
+  box.innerHTML='<div class="list">'+items.map(i=>{
+    const pct=i.budget_cents?Math.min(100,Math.round(i.posted_cents/i.budget_cents*100)):0;
+    const over=i.over_posted;
+    return `<div class="item"><div class="item-head"><div class="item-title">📂 ${esc(i.category_name)} ${over?'<span class="tag t-over">已超支</span>':(i.over_expected?'<span class="tag t-warn">预计超支</span>':'')}</div><div class="amt">已入账 ¥${yuan(i.posted_cents)}</div></div><div class="item-sub">预算：${i.budget_cents===null?'未设置':('¥'+yuan(i.budget_cents))} · 草稿 ¥${yuan(i.draft_cents)} · 已作废 ¥${yuan(i.voided_cents)}</div>${i.budget_cents!==null?`<div class="bar"><i class="${over?'over':''}" style="width:${pct}%"></i></div>`:''}</div>`
+  }).join('')+'</div>';
+}
+
+function renderBudgets(){
+  const box=$('budgetBox');
+  const list=state.budgets.filter(b=>matchQ(b.category_name));
+  if(!list.length){box.innerHTML='<div class="empty"><p>本月还没有预算记录 🎯<br>在上方表单为分类设置预算吧。</p></div>';return}
+  box.innerHTML='<div class="list">'+list.map(b=>`<div class="item"><div class="item-head"><div class="item-title">🎯 ${esc(b.category_name)}</div><div class="amt">¥${yuan(b.amount_cents)}</div></div><div class="item-sub">月份 ${esc(b.month)} · 更新于 ${esc(b.updated_at)}</div><div class="acts"><button class="btn-danger btn-sm" onclick="delBudget(${b.id},this)">🗑️ 删除预算</button></div></div>`).join('')+'</div>';
+}
+async function saveBudget(){
+  const cid=$('b-cat').value,amt=$('b-amt').value;
+  if(!cid){gmsg('❌ 请先创建并选择分类',false);return}
+  if(amt===''||toCents(amt)<0||isNaN(toCents(amt))){gmsg('❌ 预算金额必填且不能为负数',false);return}
+  const btn=$('b-submit');btn.disabled=true;btn.textContent='处理中…';
+  try{
+    await api('/api/budgets',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({month:state.month,category_id:Number(cid),amount_cents:toCents(amt)})});
+    gmsg('✅ 预算保存成功',true);$('b-amt').value='';await refreshAll();
+  }catch(e){gmsg('❌ '+e.message,false)}
+  finally{btn.disabled=false;btn.textContent='💾 保存预算'}
+}
+async function delBudget(id,btn){
+  btn.disabled=true;btn.textContent='处理中…';
+  try{await api('/api/budgets/'+id,{method:'DELETE'});gmsg('✅ 预算已删除',true);await refreshAll()}
+  catch(e){gmsg('❌ '+e.message,false);btn.disabled=false;btn.textContent='🗑️ 删除预算'}
+}
+
+function renderExpenses(){
+  const box=$('expenseBox');
+  const st=$('f-status').value,fc=$('f-cat').value;
+  const list=state.expenses.filter(e=>(!st||e.status===st)&&(!fc||String(e.category_id)===fc)&&matchQ(e.category_name+' '+(e.note||'')+' '+e.status));
+  if(!list.length){box.innerHTML='<div class="empty"><svg width="90" height="80" viewBox="0 0 90 80"><ellipse cx="45" cy="72" rx="32" ry="6" fill="#E3F3EA"/><rect x="22" y="20" width="46" height="52" rx="10" fill="#fff" stroke="#2FA36B" stroke-width="4"/><rect x="31" y="32" width="28" height="6" rx="3" fill="#BFE7D2"/><rect x="31" y="44" width="20" height="6" rx="3" fill="#D5EBDE"/><circle cx="45" cy="62" r="5" fill="#2FA36B"/></svg><p>暂无符合条件的支出记录 ✍️<br>在上方表单记一笔吧。</p></div>';return}
+  const label={draft:'📝 草稿',posted:'✅ 已入账',voided:'🗑️ 已作废'};
+  box.innerHTML='<div class="list">'+list.map(e=>{
+    let acts='';
+    if(e.status==='draft')acts=`<button class="btn btn-sm" onclick="postExpense(${e.id},this)">✅ 复核入账</button><button class="btn-ghost btn-sm" onclick="toggleEdit(${e.id})">✏️ 修改草稿</button>`;
+    else if(e.status==='posted')acts=`<button class="btn-danger btn-sm" onclick="toggleVoid(${e.id})">🗑️ 作废</button>`;
+    acts+=`<button class="btn-ghost btn-sm" onclick="showAudit(${e.id})">📜 审计日志</button>`;
+    return `<div class="item" id="exp-${e.id}"><div class="item-head"><div class="item-title">${esc(e.category_name)} <span class="tag t-${e.status}">${label[e.status]}</span></div><div class="amt">¥${yuan(e.amount_cents)}</div></div><div class="item-sub">📅 ${esc(e.expense_date)}${e.note?' · 📝 '+esc(e.note):''}${e.posted_at?' · 入账 '+esc(e.posted_at):''}${e.voided_at?' · 作废 '+esc(e.voided_at)+'（'+esc(e.void_reason)+'）':''}</div><div class="acts">${acts}</div><div id="extra-${e.id}"></div></div>`
+  }).join('')+'</div>';
+}
+function toggleEdit(id){
+  const box=$('extra-'+id);if(box.dataset.open==='1'){box.innerHTML='';box.dataset.open='0';return}
+  const e=state.expenses.find(x=>x.id===id);
+  box.dataset.open='1';
+  box.innerHTML=`<div class="inline-form"><div class="field"><label>分类 *</label><select id="ed-cat-${id}">${state.cats.map(c=>`<option value="${c.id}" ${c.id===e.category_id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div><div class="field"><label>金额（元）*</label><input id="ed-amt-${id}" type="number" step="0.01" value="${yuan(e.amount_cents)}"></div><div class="field"><label>日期 *</label><input id="ed-date-${id}" type="date" value="${esc(e.expense_date)}"></div><div class="field"><label>备注</label><input id="ed-note-${id}" value="${esc(e.note||'')}"></div><button class="btn btn-sm" id="ed-btn-${id}" onclick="saveEdit(${id})">💾 保存修改</button></div>`;
+}
+async function saveEdit(id){
+  const cid=$('ed-cat-'+id).value,amt=$('ed-amt-'+id).value,date=$('ed-date-'+id).value,note=$('ed-note-'+id).value;
+  if(!cid){gmsg('❌ 请选择分类',false);return}
+  if(amt===''||toCents(amt)<=0||isNaN(toCents(amt))){gmsg('❌ 金额必须大于 0',false);return}
+  if(!date){gmsg('❌ 请选择支出日期',false);return}
+  const btn=$('ed-btn-'+id);btn.disabled=true;btn.textContent='处理中…';
+  try{
+    await api('/api/expenses/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({category_id:Number(cid),amount_cents:toCents(amt),expense_date:date,note:note})});
+    gmsg('✅ 草稿修改成功',true);await refreshAll();
+  }catch(e){gmsg('❌ '+e.message,false);btn.disabled=false;btn.textContent='💾 保存修改'}
+}
+function toggleVoid(id){
+  const box=$('extra-'+id);if(box.dataset.open==='1'){box.innerHTML='';box.dataset.open='0';return}
+  box.dataset.open='1';
+  box.innerHTML=`<div class="inline-form"><div class="field"><label>作废原因（必填）*</label><input id="vd-${id}" placeholder="例如 重复录入"></div><button class="btn-danger btn-sm" id="vd-btn-${id}" onclick="doVoid(${id})">确认作废</button></div>`;
+}
+async function doVoid(id){
+  const reason=$('vd-'+id).value.trim();
+  if(!reason){gmsg('❌ 作废原因必填',false);return}
+  const btn=$('vd-btn-'+id);btn.disabled=true;btn.textContent='处理中…';
+  try{
+    await api('/api/expenses/'+id+'/void',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({reason:reason})});
+    gmsg('✅ 记录已作废并留痕',true);await refreshAll();
+  }catch(e){gmsg('❌ '+e.message,false);btn.disabled=false;btn.textContent='确认作废'}
+}
+async function postExpense(id,btn){
+  btn.disabled=true;btn.textContent='处理中…';
+  try{await api('/api/expenses/'+id+'/post',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});gmsg('✅ 复核入账成功',true);await refreshAll()}
+  catch(e){gmsg('❌ '+e.message,false);btn.disabled=false;btn.textContent='✅ 复核入账'}
+}
+async function showAudit(id){
+  const box=$('extra-'+id);if(box.dataset.open==='1'){box.innerHTML='';box.dataset.open='0';return}
+  box.dataset.open='1';box.innerHTML='<div class="audit">加载中…</div>';
+  try{
+    const d=await api('/api/expenses/'+id+'/audit');
+    box.innerHTML=d.items.length?'<div class="audit">'+d.items.map(a=>`${esc(a.created_at)} · ${esc(a.action)} · ${esc(a.detail)}`).join('<br>')+'</div>':'<div class="audit">暂无审计日志</div>';
+  }catch(e){box.innerHTML='<div class="audit">❌ '+esc(e.message)+'</div>'}
+}
+async function createExpense(){
+  const cid=$('e-cat').value,amt=$('e-amt').value,date=$('e-date').value,note=$('e-note').value;
+  if(!cid){gmsg('❌ 请先创建并选择分类',false);return}
+  if(amt===''||toCents(amt)<=0||isNaN(toCents(amt))){gmsg('❌ 支出金额必填且必须大于 0',false);return}
+  if(!date){gmsg('❌ 支出日期必填',false);return}
+  const btn=$('e-submit');btn.disabled=true;btn.textContent='处理中…';
+  try{
+    await api('/api/expenses',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({category_id:Number(cid),amount_cents:toCents(amt),expense_date:date,note:note})});
+    gmsg('✅ 草稿保存成功，请复核入账',true);$('e-amt').value='';$('e-note').value='';await refreshAll();
+  }catch(e){gmsg('❌ '+e.message,false)}
+  finally{btn.disabled=false;btn.textContent='📝 保存草稿'}
+}
+
+function renderCats(){
+  const box=$('catBox');
+  const list=state.cats.filter(c=>matchQ(c.name));
+  if(!list.length){box.innerHTML='<div class="empty"><p>还没有分类 📂<br>在上方添加第一个分类吧。</p></div>';return}
+  box.innerHTML='<div class="list">'+list.map(c=>`<div class="item"><div class="item-head"><div class="item-title">📂 ${esc(c.name)}</div><button class="btn-danger btn-sm" onclick="delCat(${c.id},this)">🗑️ 删除</button></div><div class="item-sub">创建于 ${esc(c.created_at)}</div></div>`).join('')+'</div>';
+}
+async function createCategory(){
+  const name=$('c-name').value.trim();
+  if(!name){gmsg('❌ 分类名称必填',false);return}
+  const btn=$('c-submit');btn.disabled=true;btn.textContent='处理中…';
+  try{
+    await api('/api/categories',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name})});
+    gmsg('✅ 分类添加成功',true);$('c-name').value='';await refreshAll();
+  }catch(e){gmsg('❌ '+e.message,false)}
+  finally{btn.disabled=false;btn.textContent='➕ 添加分类'}
+}
+async function delCat(id,btn){
+  btn.disabled=true;btn.textContent='处理中…';
+  try{await api('/api/categories/'+id,{method:'DELETE'});gmsg('✅ 分类已删除',true);await refreshAll()}
+  catch(e){gmsg('❌ '+e.message,false);btn.disabled=false;btn.textContent='🗑️ 删除'}
+}
+function exportCsv(){
+  const url='/api/export.csv?month='+encodeURIComponent(state.month);
+  fetch(url).then(r=>{if(!r.ok)throw new Error('导出失败，请确认已执行 python app.py --port 3136');return r.blob()}).then(b=>{
+    const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='expenses-'+state.month+'.csv';a.click();URL.revokeObjectURL(a.href);
+    gmsg('✅ CSV 导出成功',true);
+  }).catch(e=>gmsg('❌ '+e.message,false));
+}
+
+(function init(){
+  state.month=curMonth();$('month').value=state.month;
+  $('e-date').value=new Date().toISOString().slice(0,10);
+  loadStats();
+})();
+</script>
+</body>
+</html>

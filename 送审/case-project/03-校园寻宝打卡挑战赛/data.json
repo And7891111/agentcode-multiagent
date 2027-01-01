@@ -1,0 +1,225 @@
+{
+  "events": [
+    {
+      "id": "e1",
+      "name": "校园寻宝打卡挑战赛",
+      "description": "在校园中探索、打卡、赢取荣誉！",
+      "start_time": "2024-06-01 09:00",
+      "end_time": "2024-06-01 17:00"
+    }
+  ],
+  "routes": [
+    {
+      "id": "r1",
+      "name": "新手线",
+      "difficulty": "简单",
+      "estimated_minutes": 40,
+      "base_score": 100,
+      "description": "适合初次参赛的队伍，路线轻松有趣。",
+      "image": "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=600"
+    },
+    {
+      "id": "r2",
+      "name": "进阶线",
+      "difficulty": "中等",
+      "estimated_minutes": 60,
+      "base_score": 150,
+      "description": "覆盖校园经典地标，考验团队协作。",
+      "image": "https://images.unsplash.com/photo-1562774053-701939374585?w=600"
+    },
+    {
+      "id": "r3",
+      "name": "隐藏线",
+      "difficulty": "困难",
+      "estimated_minutes": 80,
+      "base_score": 200,
+      "description": "神秘隐藏路线，等待勇敢的探索者。",
+      "image": "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?w=600"
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "r1-cp1",
+      "route_id": "r1",
+      "order": 1,
+      "name": "图书馆",
+      "clue": "在书香最浓的地方寻找第一枚印记",
+      "hint": "靠近正门右侧的公告栏",
+      "password": "LIB01",
+      "hint_penalty": 10
+    },
+    {
+      "id": "r1-cp2",
+      "route_id": "r1",
+      "order": 2,
+      "name": "教学楼",
+      "clue": "铃声响起的地方藏着线索",
+      "hint": "一楼大厅的指示牌旁",
+      "password": "TEACH02",
+      "hint_penalty": 10
+    },
+    {
+      "id": "r1-cp3",
+      "route_id": "r1",
+      "order": 3,
+      "name": "食堂",
+      "clue": "香气四溢的角落",
+      "hint": "二楼靠窗的座位区",
+      "password": "FOOD03",
+      "hint_penalty": 10
+    },
+    {
+      "id": "r1-cp4",
+      "route_id": "r1",
+      "order": 4,
+      "name": "操场",
+      "clue": "奔跑与呐喊的回声",
+      "hint": "看台入口的红色柱子",
+      "password": "SPORT04",
+      "hint_penalty": 10
+    },
+    {
+      "id": "r2-cp1",
+      "route_id": "r2",
+      "order": 1,
+      "name": "实验楼",
+      "clue": "科学之光在此闪耀",
+      "hint": "三楼走廊尽头的展板",
+      "password": "LAB01",
+      "hint_penalty": 15
+    },
+    {
+      "id": "r2-cp2",
+      "route_id": "r2",
+      "order": 2,
+      "name": "艺术中心",
+      "clue": "色彩与旋律交织",
+      "hint": "大厅雕塑后方",
+      "password": "ART02",
+      "hint_penalty": 15
+    },
+    {
+      "id": "r2-cp3",
+      "route_id": "r2",
+      "order": 3,
+      "name": "体育馆",
+      "clue": "汗水与荣耀的舞台",
+      "hint": "北门入口处",
+      "password": "GYM03",
+      "hint_penalty": 15
+    },
+    {
+      "id": "r2-cp4",
+      "route_id": "r2",
+      "order": 4,
+      "name": "钟楼",
+      "clue": "时间在这里凝固",
+      "hint": "钟楼底座铭牌旁",
+      "password": "CLOCK04",
+      "hint_penalty": 15
+    },
+    {
+      "id": "r2-cp5",
+      "route_id": "r2",
+      "order": 5,
+      "name": "湖畔",
+      "clue": "微风拂过水面",
+      "hint": "湖心亭的石凳下",
+      "password": "LAKE05",
+      "hint_penalty": 15
+    },
+    {
+      "id": "r3-cp1",
+      "route_id": "r3",
+      "order": 1,
+      "name": "老校门",
+      "clue": "历史的起点",
+      "hint": "门柱内侧的刻字",
+      "password": "GATE01",
+      "hint_penalty": 20
+    },
+    {
+      "id": "r3-cp2",
+      "route_id": "r3",
+      "order": 2,
+      "name": "天文台",
+      "clue": "仰望星空的秘密",
+      "hint": "圆顶下的观测记录",
+      "password": "STAR02",
+      "hint_penalty": 20
+    },
+    {
+      "id": "r3-cp3",
+      "route_id": "r3",
+      "order": 3,
+      "name": "植物园",
+      "clue": "绿色迷宫的中心",
+      "hint": "温室入口的铜牌",
+      "password": "PLANT03",
+      "hint_penalty": 20
+    },
+    {
+      "id": "r3-cp4",
+      "route_id": "r3",
+      "order": 4,
+      "name": "档案馆",
+      "clue": "尘封的记忆",
+      "hint": "二楼阅览室的书架",
+      "password": "ARCH04",
+      "hint_penalty": 20
+    },
+    {
+      "id": "r3-cp5",
+      "route_id": "r3",
+      "order": 5,
+      "name": "钟楼",
+      "clue": "时间的守望者",
+      "hint": "顶层观景台",
+      "password": "TOWER05",
+      "hint_penalty": 20
+    },
+    {
+      "id": "r3-cp6",
+      "route_id": "r3",
+      "order": 6,
+      "name": "湖畔",
+      "clue": "静谧的终点",
+      "hint": "湖边长椅旁",
+      "password": "SHORE06",
+      "hint_penalty": 20
+    }
+  ],
+  "teams": [
+    {
+      "id": "t1",
+      "name": "123",
+      "members": "111",
+      "phone": "19966666666",
+      "status": "IN_PROGRESS",
+      "route_id": "r1",
+      "errors": 0,
+      "hints_used": 0,
+      "created_at": "2026-12-29T09:01:57",
+      "started_at": "2026-12-29T09:02:08",
+      "finished_at": null
+    }
+  ],
+  "checkins": [],
+  "logs": [
+    {
+      "time": "2026-12-29T09:01:57",
+      "action": "register",
+      "detail": "队伍 123 报名成功"
+    },
+    {
+      "time": "2026-12-29T09:02:06",
+      "action": "route",
+      "detail": "队伍 123 选择路线 r1"
+    },
+    {
+      "time": "2026-12-29T09:02:08",
+      "action": "start",
+      "detail": "队伍 123 开始挑战"
+    }
+  ]
+}

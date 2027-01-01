@@ -1,0 +1,128 @@
+{
+  "ok": true,
+  "stage": "api",
+  "checks": [
+    {
+      "name": "首页",
+      "method": "GET",
+      "path": "/",
+      "status": 200,
+      "ok": true,
+      "content_type": "text/html; charset=utf-8",
+      "body_excerpt": "<!DOCTYPE html>\r\n<html lang=\"zh-CN\">\r\n<head>\r\n<script>\r\n/* P6 兼容层：直接双击打开本文件时，自动把接口请求转发到本地后端 */\r\n(function () {\r\n  var BASE = 'http://127.0.0.1:3135';\r\n  var HINT = '无法连接后端（' + BASE + '）。请在该目录执行 python",
+      "error": ""
+    },
+    {
+      "name": "配置接口",
+      "method": "GET",
+      "path": "/api/config",
+      "status": 200,
+      "ok": true,
+      "content_type": "application/json; charset=utf-8",
+      "body_excerpt": "{\"app\": \"考研英语单词背诵网站 MVP\", \"version\": \"1.0.0\", \"schema_version\": 1, \"default_port\": 3135, \"intervals\": [1, 2, 4, 7, 15, 30], \"statuses\": [\"new\", \"learning\", \"reviewing\", \"mastered\"], \"question_types\": ",
+      "error": ""
+    },
+    {
+      "name": "接口探测-1",
+      "method": "GET",
+      "path": "/api/categories",
+      "status": 404,
+      "ok": true,
+      "content_type": "application/json; charset=utf-8",
+      "body_excerpt": "{\"error\": \"接口不存在\", \"code\": \"E_NOT_FOUND\"}",
+      "error": ""
+    },
+    {
+      "name": "接口探测-2",
+      "method": "GET",
+      "path": "/api/budgets",
+      "status": 404,
+      "ok": true,
+      "content_type": "application/json; charset=utf-8",
+      "body_excerpt": "{\"error\": \"接口不存在\", \"code\": \"E_NOT_FOUND\"}",
+      "error": ""
+    },
+    {
+      "name": "接口探测-3",
+      "method": "GET",
+      "path": "/api/expenses",
+      "status": 404,
+      "ok": true,
+      "content_type": "application/json; charset=utf-8",
+      "body_excerpt": "{\"error\": \"接口不存在\", \"code\": \"E_NOT_FOUND\"}",
+      "error": ""
+    },
+    {
+      "name": "接口探测-4",
+      "method": "GET",
+      "path": "/api/report",
+      "status": 404,
+      "ok": true,
+      "content_type": "application/json; charset=utf-8",
+      "body_excerpt": "{\"error\": \"接口不存在\", \"code\": \"E_NOT_FOUND\"}",
+      "error": ""
+    },
+    {
+      "name": "接口探测-5",
+      "method": "GET",
+      "path": "/api/export.csv",
+      "status": 404,
+      "ok": true,
+      "content_type": "application/json; charset=utf-8",
+      "body_excerpt": "{\"error\": \"接口不存在\", \"code\": \"E_NOT_FOUND\"}",
+      "error": ""
+    },
+    {
+      "name": "接口探测-6",
+      "method": "GET",
+      "path": "/api/expenses/",
+      "status": 404,
+      "ok": true,
+      "content_type": "application/json; charset=utf-8",
+      "body_excerpt": "{\"error\": \"接口不存在\", \"code\": \"E_NOT_FOUND\"}",
+      "error": ""
+    },
+    {
+      "name": "接口探测-7",
+      "method": "POST",
+      "path": "/api/categories",
+      "status": 404,
+      "ok": true,
+      "content_type": "application/json; charset=utf-8",
+      "body_excerpt": "{\"error\": \"接口不存在\", \"code\": \"E_NOT_FOUND\"}",
+      "error": ""
+    },
+    {
+      "name": "接口探测-8",
+      "method": "POST",
+      "path": "/api/budgets",
+      "status": 404,
+      "ok": true,
+      "content_type": "application/json; charset=utf-8",
+      "body_excerpt": "{\"error\": \"接口不存在\", \"code\": \"E_NOT_FOUND\"}",
+      "error": ""
+    },
+    {
+      "name": "接口探测-9",
+      "method": "POST",
+      "path": "/api/expenses",
+      "status": 404,
+      "ok": true,
+      "content_type": "application/json; charset=utf-8",
+      "body_excerpt": "{\"error\": \"接口不存在\", \"code\": \"E_NOT_FOUND\"}",
+      "error": ""
+    },
+    {
+      "name": "接口探测-10",
+      "method": "POST",
+      "path": "/api/expenses/",
+      "status": 404,
+      "ok": true,
+      "content_type": "application/json; charset=utf-8",
+      "body_excerpt": "{\"error\": \"接口不存在\", \"code\": \"E_NOT_FOUND\"}",
+      "error": ""
+    }
+  ],
+  "port": 3136,
+  "url": "http://127.0.0.1:3136/"
+}

@@ -1,0 +1,55 @@
+{
+  "ok": true,
+  "stage": "api",
+  "checks": [
+    {
+      "name": "首页",
+      "method": "GET",
+      "path": "/",
+      "status": 200,
+      "ok": true,
+      "content_type": "text/html; charset=utf-8",
+      "body_excerpt": "<!DOCTYPE html>\r\n<html lang=\"zh-CN\">\r\n<head>\r\n<script>\r\n/* P6 兼容层：直接双击打开本文件时，自动把接口请求转发到本地后端 */\r\n(function () {\r\n  var BASE = 'http://127.0.0.1:3138';\r\n  var HINT = '无法连接后端（' + BASE + '）。请在该目录执行 python",
+      "error": ""
+    },
+    {
+      "name": "配置接口",
+      "method": "GET",
+      "path": "/api/config",
+      "status": 200,
+      "ok": true,
+      "content_type": "application/json; charset=utf-8",
+      "body_excerpt": "{\"app_name\": \"校园寻宝打卡挑战赛\", \"mode\": \"prototype\", \"route_count\": 3, \"team_count\": 0, \"checkpoint_count\": 15}",
+      "error": ""
+    },
+    {
+      "name": "远程图片回退",
+      "method": "STATIC",
+      "path": "index.html",
+      "status": 200,
+      "ok": true,
+      "content_type": "",
+      "body_excerpt": "",
+      "error": ""
+    },
+    {
+      "name": "远程图片可达",
+      "method": "GET",
+      "path": "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=400&q=75",
+      "status": 200,
+      "ok": true,
+      "content_type": "image/jpeg",
+      "body_excerpt": "����\u0000\u0010JFIF\u0000\u0001\u0002\u0001\u0000H\u0000H\u0000\u0000��\fXICC_PROFILE\u0000\u0001\u0001\u0000\u0000\fHLino\u0002\u0010\u0000\u0000mntrRGB XYZ \u0007�\u0000\u0002\u0000\t\u0000\u0006\u00001\u0000\u0000acspMSFT\u0000\u0000\u0000\u0000IEC sRGB\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000��\u0000\u0001\u0000\u0000\u0000\u0000�-HP  \u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0011cprt\u0000\u0000\u0001P\u0000\u0000\u00003desc\u0000\u0000\u0001�\u0000\u0000\u0000lwtpt\u0000\u0000",
+      "error": ""
+    }
+  ],
+  "port": 3138,
+  "url": "http://127.0.0.1:3138/",
+  "remote_image_probe": {
+    "url": "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=400&q=75",
+    "status": 200,
+    "content_type": "image/jpeg",
+    "ok": true
+  },
+  "log": "服务已启动: http://127.0.0.1:3138\nP6 实际监听地址: http://127.0.0.1:3138/\n"
+}

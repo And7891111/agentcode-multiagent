@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script>
+/* P6 兼容层：直接双击打开本文件时，自动把接口请求转发到本地后端 */
+(function () {
+  var BASE = 'http://127.0.0.1:3138';
+  var HINT = '无法连接后端（' + BASE + '）。请在该目录执行 python app.py --port 3138，再访问 ' + BASE;
+  function p6Banner(message) {
+    var box = document.getElementById('p6-request-banner');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'p6-request-banner';
+      box.setAttribute('role', 'alert');
+      box.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;padding:10px 16px;' +
+        'background:#b91c1c;color:#fff;font:14px/1.5 sans-serif;text-align:center;';
+      document.body.appendChild(box);
+    }
+    box.textContent = message;
+    box.style.display = 'block';
+    clearTimeout(box._p6Timer);
+    box._p6Timer = setTimeout(function () { box.style.display = 'none'; }, 5000);
+  }
+  window.p6Banner = p6Banner;
+  var original = window.fetch;
+  window.fetch = function (input, init) {
+    var url = typeof input === 'string' ? input : (input && input.url) || '';
+    if (location.protocol === 'file:' && url.charAt(0) === '/') {
+      url = BASE + url;
+    }
+    return original.call(window, url, init).catch(function (error) {
+      var message = (error && error.message) || '';
+      if (message.indexOf('Could not connect') >= 0 || message.indexOf('Failed to fetch') >= 0) {
+        p6Banner(HINT);
+        throw new Error(HINT);
+      }
+      p6Banner('请求失败：' + message);
+      throw error;
+    });
+  };
+})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>校园寻宝打卡挑战赛</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--g:#2FA36B;--gd:#173B2C;--bg:#F6FBF8;--line:#D5EBDE;--txt:#1d3a2c;--mut:#6b8a7a}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--txt);line-height:1.6}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:10px;font-size:14px;transition:.18s}
+button:disabled{opacity:.55;cursor:not-allowed}
+input,select,textarea{font-family:inherit;font-size:14px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--txt);width:100%;outline:none;transition:.18s}
+input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3px rgba(47,163,107,.13)}
+.btn{background:linear-gradient(135deg,#2FA36B,#3fbf82);color:#fff;padding:10px 18px;font-weight:600;box-shadow:0 4px 12px rgba(47,163,107,.28)}
+.btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 16px rgba(47,163,107,.36)}
+.btn-ghost{background:#fff;color:var(--g);border:1px solid var(--line);padding:9px 16px;font-weight:600}
+.btn-ghost:hover:not(:disabled){background:#eefaf3;border-color:var(--g)}
+.btn-sm{padding:6px 12px;font-size:13px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 4px 18px rgba(23,59,44,.06);transition:.2s}
+.card:hover{transform:translateY(-3px);box-shadow:0 10px 26px rgba(23,59,44,.11)}
+.tag{display:inline-block;padding:2px 10px;border-radius:20px;font-size:12px;font-weight:600;background:#e8f7ef;color:var(--g)}
+.tag-gray{background:#eef2f0;color:var(--mut)}
+.tag-dark{background:var(--gd);color:#fff}
+.msg{padding:10px 14px;border-radius:10px;font-size:13.5px;margin:10px 0;font-weight:500}
+.msg-ok{background:#e8f7ef;color:#1c7a4d;border:1px solid #b9e6cf}
+.msg-err{background:#fdecec;color:#c0392b;border:1px solid #f5c6c6}
+.msg-info{background:#eef6ff;color:#2b6cb0;border:1px solid #cfe3fb}
+.empty{text-align:center;padding:34px 16px;color:var(--mut)}
+.empty svg{width:96px;height:96px;margin-bottom:8px}
+.loading{text-align:center;padding:26px;color:var(--mut);font-size:14px}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--g);border-radius:50%;animation:sp .7s linear infinite;vertical-align:-3px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+/* landing */
+#landing{min-height:100vh;background:linear-gradient(160deg,#eafaf1 0%,#F6FBF8 45%,#fff 100%);position:relative;overflow:hidden}
+.bubble{position:absolute;border-radius:50%;background:radial-gradient(circle at 30% 30%,rgba(47,163,107,.16),rgba(47,163,107,.03));pointer-events:none}
+.b1{width:340px;height:340px;top:-90px;right:-70px}
+.b2{width:220px;height:220px;bottom:60px;left:-80px}
+.b3{width:130px;height:130px;top:38%;left:8%}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px;position:relative;z-index:2}
+.nav{display:flex;align-items:center;justify-content:space-between;padding:20px 0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:var(--gd)}
+.brand svg{width:38px;height:38px}
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:34px;align-items:center;padding:26px 0 40px}
+.hero h1{font-size:40px;line-height:1.25;color:var(--gd);letter-spacing:-.5px}
+.hero h1 span{color:var(--g)}
+.hero p.sub{color:var(--mut);font-size:15.5px;margin:14px 0 20px}
+.hero-meta{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:22px}
+.pill{background:#fff;border:1px solid var(--line);border-radius:20px;padding:6px 14px;font-size:13px;color:var(--gd);font-weight:600;box-shadow:0 2px 8px rgba(23,59,44,.05)}
+.hero-art{display:flex;justify-content:center}
+.hero-art svg{width:100%;max-width:400px;filter:drop-shadow(0 14px 26px rgba(23,59,44,.12))}
+.sec-title{font-size:22px;font-weight:800;color:var(--gd);margin:34px 0 16px;display:flex;align-items:center;gap:8px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.route-card{position:relative;overflow:hidden}
+.route-card .thumb{width:100%;height:120px;object-fit:cover;border-radius:12px;margin-bottom:12px;background:#e8f7ef}
+.route-card h3{font-size:17px;color:var(--gd);margin-bottom:6px}
+.route-card .desc{font-size:13px;color:var(--mut);margin-bottom:10px;min-height:38px}
+.route-meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:8px}
+.stat-box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;text-align:center;box-shadow:0 4px 14px rgba(23,59,44,.05)}
+.stat-box .num{font-size:26px;font-weight:800;color:var(--g)}
+.stat-box .lbl{font-size:12.5px;color:var(--mut)}
+.lb-mini{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:12px;background:#fff;border:1px solid var(--line);margin-bottom:9px}
+.lb-mini .rk{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;background:#eef2f0;color:var(--mut)}
+.lb-mini.top1 .rk{background:linear-gradient(135deg,#2FA36B,#3fbf82);color:#fff}
+.lb-mini.top2 .rk{background:#7fd3a8;color:#fff}
+.lb-mini.top3 .rk{background:#b7e6cd;color:#173B2C}
+/* app */
+#app{display:none;min-height:100vh}
+.app-shell{display:flex;min-height:100vh}
+.side{width:230px;background:var(--gd);color:#dff3e8;padding:20px 14px;display:flex;flex-direction:column;gap:6px;flex-shrink:0}
+.side .brand{color:#fff;margin-bottom:14px;padding:0 6px}
+.side .brand svg{width:34px;height:34px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:11px;color:#bfe3d0;font-size:14.5px;font-weight:600;background:transparent;text-align:left;width:100%}
+.nav-item:hover{background:rgba(255,255,255,.09);color:#fff}
+.nav-item.active{background:linear-gradient(135deg,#2FA36B,#3fbf82);color:#fff;box-shadow:0 4px 14px rgba(47,163,107,.4)}
+.side .foot{margin-top:auto;font-size:12px;color:#7fae95;padding:10px 6px}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;gap:12px;padding:14px 22px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.topbar .search{flex:1;max-width:340px}
+.topbar .who{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}
+.content{padding:22px;flex:1}
+.page-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.page-head h2{font-size:21px;color:var(--gd)}
+.timeline{display:flex;flex-direction:column;gap:0;margin-top:12px}
+.tl-item{display:flex;gap:12px;align-items:flex-start;padding-bottom:16px;position:relative}
+.tl-item:not(:last-child)::before{content:"";position:absolute;left:13px;top:28px;bottom:0;width:2px;background:var(--line)}
+.tl-dot{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;background:#eef2f0;flex-shrink:0;z-index:1}
+.tl-item.passed .tl-dot{background:#e8f7ef}
+.tl-item.available .tl-dot{background:linear-gradient(135deg,#2FA36B,#3fbf82);box-shadow:0 0 0 4px rgba(47,163,107,.16)}
+.tl-body{font-size:14px}
+.tl-body .nm{font-weight:700;color:var(--gd)}
+.tl-body .st{font-size:12.5px;color:var(--mut)}
+.form-row{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.form-row label{font-size:13px;font-weight:600;color:var(--gd)}
+.form-row .hint{font-size:12px;color:var(--mut)}
+.inline{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.inline .form-row{flex:1;min-width:150px;margin-bottom:0}
+.table{width:100%;border-collapse:collapse;font-size:13.5px}
+.table th{text-align:left;padding:10px 12px;color:var(--mut);font-weight:600;border-bottom:1px solid var(--line);font-size:12.5px;white-space:nowrap}
+.table td{padding:10px 12px;border-bottom:1px solid #eef5f1;vertical-align:middle}
+.table tr:hover td{background:#fafdfb}
+.rank-badge{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;font-weight:800;font-size:13px;background:#eef2f0;color:var(--mut)}
+.rank-1{background:linear-gradient(135deg,#2FA36B,#3fbf82);color:#fff}
+.rank-2{background:#7fd3a8;color:#fff}
+.rank-3{background:#b7e6cd;color:#173B2C}
+.bar{height:10px;border-radius:6px;background:#eef5f1;overflow:hidden;margin-top:6px}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#2FA36B,#5fd39a);border-radius:6px;transition:width .5s}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.kpi .card{padding:16px}
+.kpi .num{font-size:24px;font-weight:800;color:var(--g)}
+.kpi .lbl{font-size:12.5px;color:var(--mut)}
+.note{font-size:12.5px;color:var(--mut);background:#f2faf6;border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin-top:14px}
+.cp-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:#fff}
+.cp-item .nm{font-weight:700;color:var(--gd);font-size:14px}
+.cp-item .sub{font-size:12.5px;color:var(--mut)}
+.cp-item .pwd{margin-left:auto;font-family:monospace;background:#e8f7ef;color:var(--g);padding:3px 10px;border-radius:8px;font-weight:700}
+@media(max-width:768px){
+ .hero{grid-template-columns:1fr;text-align:center}
+ .hero-art{order:-1}
+ .hero h1{font-size:30px}
+ .grid3,.grid2,.stat-row,.kpi{grid-template-columns:1fr 1fr}
+ .app-shell{flex-direction:column}
+ .side{width:100%;flex-direction:row;overflow-x:auto;padding:10px;gap:6px;align-items:center}
+ .side .brand,.side .foot{display:none}
+ .nav-item{white-space:nowrap;width:auto;padding:9px 12px;font-size:13.5px}
+ .topbar{flex-wrap:wrap}
+ .topbar .search{max-width:none;flex-basis:100%}
+}
+@media(max-width:480px){.grid3,.grid2,.stat-row,.kpi{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- ============ 入口页 ============ -->
+<div id="landing">
+  <div class="bubble b1"></div><div class="bubble b2"></div><div class="bubble b3"></div>
+  <div class="wrap">
+    <div class="nav">
+      <div class="brand">
+        <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#2FA36B"/><path d="M20 40c0-8 5-14 12-14s12 6 12 14" fill="#fff"/><circle cx="26" cy="30" r="3" fill="#173B2C"/><circle cx="38" cy="30" r="3" fill="#173B2C"/><path d="M27 38c2 2 8 2 10 0" stroke="#173B2C" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
+        <span>校园寻宝打卡挑战赛</span>
+      </div>
+      <button class="btn" onclick="enterApp('home')">进入应用 →</button>
+    </div>
+
+    <div class="hero">
+      <div>
+        <h1>组队探索校园<br><span>寻宝打卡</span>赢取荣誉 🏆</h1>
+        <p class="sub">按顺序完成打卡点，解锁线索、挑战隐藏路线，实时查看队伍进度与排行榜。✨</p>
+        <div class="hero-meta" id="heroMeta"><span class="pill">⏳ 加载活动信息…</span></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <a href="#signup" class="btn" style="text-decoration:none;display:inline-block">📝 报名参赛</a>
+          <button class="btn-ghost" onclick="enterApp('home')">🚀 进入应用</button>
+        </div>
+      </div>
+      <div class="hero-art">
+        <svg viewBox="0 0 420 340" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="210" cy="300" rx="170" ry="26" fill="#dff3e8"/>
+          <circle cx="330" cy="70" r="34" fill="#e8f7ef"/>
+          <circle cx="70" cy="110" r="22" fill="#e8f7ef"/>
+          <path d="M120 250c0-46 40-84 90-84s90 38 90 84z" fill="#2FA36B"/>
+          <circle cx="210" cy="150" r="52" fill="#fff" stroke="#2FA36B" stroke-width="5"/>
+          <circle cx="192" cy="142" r="7" fill="#173B2C"/>
+          <circle cx="228" cy="142" r="7" fill="#173B2C"/>
+          <path d="M192 168c8 10 28 10 36 0" stroke="#173B2C" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <path d="M150 250l-26 34M270 250l26 34" stroke="#173B2C" stroke-width="7" stroke-linecap="round"/>
+          <rect x="176" y="196" width="68" height="46" rx="10" fill="#173B2C"/>
+          <path d="M210 196v46" stroke="#2FA36B" stroke-width="4"/>
+          <circle cx="210" cy="219" r="9" fill="#fff"/>
+          <path d="M210 210v18M201 219h18" stroke="#2FA36B" stroke-width="3"/>
+          <path d="M300 200l14-30 14 30z" fill="#2FA36B"/>
+          <circle cx="314" cy="196" r="7" fill="#fff"/>
+          <path d="M96 210l10-22 10 22z" fill="#7fd3a8"/>
+          <circle cx="106" cy="207" r="5" fill="#fff"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="sec-title">📊 活动数据</div>
+    <div id="landingStats"><div class="loading"><span class="spin"></span>正在加载活动数据…</div></div>
+
+    <div class="sec-title">🗺️ 挑战路线</div>
+    <div id="landingRoutes"><div class="loading"><span class="spin"></span>正在加载路线…</div></div>
+
+    <div class="sec-title">🏅 排行榜前三名</div>
+    <div id="landingLb"><div class="loading"><span class="spin"></span>正在加载排行榜…</div></div>
+
+    <div class="sec-title" id="signup">📝 报名参赛</div>
+    <div class="card" style="max-width:640px">
+      <div class="form-row"><label>队名 *</label><input id="regName" placeholder="请输入队名（不区分大小写唯一）"></div>
+      <div class="form-row"><label>队员名单 *</label><input id="regMembers" placeholder="如：张三、李四、王五"></div>
+      <div class="form-row"><label>联系电话 *</label><input id="regPhone" placeholder="11 位手机号"></div>
+      <div id="regMsg"></div>
+      <button class="btn" id="regBtn" onclick="submitRegister()">提交报名 ✨</button>
+    </div>
+    <div style="height:50px"></div>
+  </div>
+</div>
+
+<!-- ============ 应用内页 ============ -->
+<div id="app">
+  <div class="app-shell">
+    <aside class="side">
+      <div class="brand">
+        <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#2FA36B"/><path d="M20 40c0-8 5-14 12-14s12 6 12 14" fill="#fff"/><circle cx="26" cy="30" r="3" fill="#173B2C"/><circle cx="38" cy="30" r="3" fill="#173B2C"/><path d="M27 38c2 2 8 2 10 0" stroke="#173B2C" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
+        <span>寻宝挑战</span>
+      </div>
+      <button class="nav-item" data-view="home" onclick="go('home')">🏠 首页</button>
+      <button class="nav-item" data-view="routes" onclick="go('routes')">🗺️ 路线选择</button>
+      <button class="nav-item" data-view="task" onclick="go('task')">🎯 当前任务</button>
+      <button class="nav-item" data-view="progress" onclick="go('progress')">📈 队伍进度</button>
+      <button class="nav-item" data-view="records" onclick="go('records')">📋 打卡记录</button>
+      <button class="nav-item" data-view="leaderboard" onclick="go('leaderboard')">🏆 排行榜</button>
+      <button class="nav-item" data-view="stats" onclick="go('stats')">📊 数据统计</button>
+      <button class="nav-item" data-view="admin" onclick="go('admin')">🛠️ 管理后台</button>
+      <div class="foot">校园寻宝打卡挑战赛<br>原型演示 · 绿白清新风</div>
+    </aside>
+    <div class="main">
+      <div class="topbar">
+        <div class="search"><input id="globalSearch" placeholder="🔍 搜索队伍 / 打卡点…" oninput="onSearch()"></div>
+        <div class="who">
+          <span id="teamCtx">未选择队伍</span>
+          <button class="btn-ghost btn-sm" onclick="backLanding()">← 返回入口页</button>
+        </div>
+      </div>
+      <div class="content" id="content"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API='';
+const IMG='https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=400&q=75';
+const PLACEHOLDER='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120"><rect width="200" height="120" rx="14" fill="#e8f7ef"/><circle cx="100" cy="52" r="26" fill="#2FA36B"/><circle cx="90" cy="46" r="4" fill="#fff"/><circle cx="110" cy="46" r="4" fill="#fff"/><path d="M90 62c6 6 14 6 20 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><text x="100" y="104" font-size="13" text-anchor="middle" fill="#173B2C">校园寻宝</text></svg>');
+function imgFallback(el){el.onerror=null;el.src=PLACEHOLDER;}
+
+let STATE={view:'home',teamId:localStorage.getItem('teamId')||null,teams:[],routes:[],config:null,search:''};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function api(path,opt){
+  try{
+    const r=await fetch(API+path,opt);
+    let d={};try{d=await r.json();}catch(e){}
+    if(!r.ok)throw new Error(d.error||('请求失败（'+r.status+'）'));
+    return d;
+  }catch(e){
+    if(e.message&&e.message.indexOf('请求失败')===0)throw e;
+    throw new Error('无法连接后端，请先执行 python app.py --port 3138 再访问');
+  }
+}
+function post(path,body,admin){
+  const h={'Content-Type':'application/json'};
+  if(admin)h['X-Admin-Token']=admin;
+  return api(path,{method:'POST',headers:h,body:JSON.stringify(body||{})});
+}
+function msg(el,text,type){const e=$(el);if(e)e.innerHTML=text?'<div class="msg msg-'+(type||'info')+'">'+esc(text)+'</div>':'';}
+function emptyBox(text){return '<div class="empty"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="#e8f7ef"/><circle cx="46" cy="54" r="6" fill="#2FA36B"/><circle cx="74" cy="54" r="6" fill="#2FA36B"/><path d="M46 76c8 8 20 8 28 0" stroke="#2FA36B" stroke-width="4" fill="none" stroke-linecap="round"/></svg><div>'+esc(text)+'</div></div>';}
+function errBox(text,retry){return '<div class="msg msg-err">⚠️ 加载失败：'+esc(text)+(retry?' <button class="btn-ghost btn-sm" onclick="'+retry+'">重试</button>':'')+'</div>';}
+
+/* ---------- 入口页 ---------- */
+async function loadLanding(){
+  loadLandingConfig();loadLandingStats();loadLandingRoutes();loadLandingLb();
+}
+async function loadLandingConfig(){
+  const box=$('heroMeta');
+  try{
+    const c=await api('/api/config');STATE.config=c;
+    box.innerHTML='<span class="pill">🗺️ '+c.route_count+' 条路线</span><span class="pill">👥 '+c.team_count+' 支队伍</span><span class="pill">📍 '+c.checkpoint_count+' 个打卡点</span>';
+  }catch(e){box.innerHTML='<span class="pill">⚠️ 加载失败：'+esc(e.message)+'</span>';}
+}
+async function loadLandingStats(){
+  const box=$('landingStats');
+  box.innerHTML='<div class="loading"><span class="spin"></span>正在加载活动数据…</div>';
+  try{
+    const [ev,st]=await Promise.all([api('/api/events'),api('/api/stats')]);
+    const e=ev.events&&ev.events[0];
+    if(!e){box.innerHTML=emptyBox('暂无活动信息');return;}
+    box.innerHTML='<div class="card" style="margin-bottom:14px"><div style="font-weight:800;color:#173B2C;font-size:17px">'+esc(e.name)+'</div><div style="color:#6b8a7a;font-size:13.5px;margin:6px 0">'+esc(e.description)+'</div><div style="font-size:13px;color:#2FA36B;font-weight:600">🕘 活动时间：'+esc(e.start_time)+' 至 '+esc(e.end_time)+'</div></div>'
+      +'<div class="stat-row"><div class="stat-box"><div class="num">'+st.total_teams+'</div><div class="lbl">参赛队伍数</div></div><div class="stat-box"><div class="num">'+st.in_progress_teams+'</div><div class="lbl">进行中队伍</div></div><div class="stat-box"><div class="num">'+st.finished_teams+'</div><div class="lbl">已完成队伍</div></div><div class="stat-box"><div class="num">'+st.completion_rate+'%</div><div class="lbl">完成率</div></div></div>';
+  }catch(e){box.innerHTML=errBox(e.message,'loadLandingStats()');}
+}
+async function loadLandingRoutes(){
+  const box=$('landingRoutes');
+  box.innerHTML='<div class="loading"><span class="spin"></span>正在加载路线…</div>';
+  try{
+    const d=await api('/api/routes');STATE.routes=d.routes||[];
+    if(!STATE.routes.length){box.innerHTML=emptyBox('暂无路线数据');return;}
+    box.innerHTML='<div class="grid3">'+STATE.routes.map(r=>'<div class="card route-card"><img class="thumb" src="'+IMG+'" alt="'+esc(r.name)+'路线插画" onerror="imgFallback(this)"><h3>'+esc(r.name)+'</h3><div class="desc">'+esc(r.description)+'</div><div class="route-meta"><span class="tag">难度 '+esc(r.difficulty)+'</span><span class="tag tag-gray">⏱ '+r.estimated_minutes+' 分钟</span><span class="tag tag-dark">⭐ 基础分 '+r.base_score+'</span></div><button class="btn btn-sm" onclick="enterApp(\'routes\')">选择此路线 →</button></div>').join('')+'</div>';
+  }catch(e){box.innerHTML=errBox(e.message,'loadLandingRoutes()');}
+}
+async function loadLandingLb(){
+  const box=$('landingLb');
+  box.innerHTML='<div class="loading"><span class="spin"></span>正在加载排行榜…</div>';
+  try{
+    const d=await api('/api/leaderboard');const rows=(d.leaderboard||[]).slice(0,3);
+    if(!rows.length){box.innerHTML=emptyBox('暂无完成记录，快来成为第一支完赛队伍吧！');return;}
+    box.innerHTML=rows.map(r=>'<div class="lb-mini top'+r.rank+'"><div class="rk">'+(r.rank===1?'🥇':r.rank===2?'🥈':'🥉')+'</div><div style="flex:1"><div style="font-weight:700;color:#173B2C">'+esc(r.team_name)+'</div><div style="font-size:12.5px;color:#6b8a7a">'+esc(r.route_name||'未选路线')+' · 错误 '+r.errors+' 次 · 提示 '+r.hints_used+' 次</div></div><div style="font-weight:800;color:#2FA36B">'+r.score+' 分</div></div>').join('');
+  }catch(e){box.innerHTML=errBox(e.message,'loadLandingLb()');}
+}
+async function submitRegister(){
+  const name=$('regName').value.trim(),members=$('regMembers').value.trim(),phone=$('regPhone').value.trim();
+  if(!name){msg('regMsg','队名不能为空','err');return;}
+  if(!members){msg('regMsg','队员名单不能为空','err');return;}
+  if(!/^1[3-9]\d{9}$/.test(phone)){msg('regMsg','联系电话格式不正确','err');return;}
+  const btn=$('regBtn');btn.disabled=true;btn.textContent='处理中…';msg('regMsg','','');
+  try{
+    const d=await post('/api/teams',{name,members,phone});
+    msg('regMsg',d.message||'报名成功，请选择路线','ok');
+    STATE.teamId=d.team.id;localStorage.setItem('teamId',d.team.id);
+    $('regName').value='';$('regMembers').value='';$('regPhone').value='';
+    loadLandingConfig();loadLandingStats();
+  }catch(e){msg('regMsg',e.message,'err');}
+  finally{btn.disabled=false;btn.textContent='提交报名 ✨';}
+}
+
+/* ---------- 应用内页 ---------- */
+function enterApp(view){$('landing').style.display='none';$('app').style.display='block';go(view||'home');}
+function backLanding(){$('app').style.display='none';$('landing').style.display='block';loadLanding();}
+function go(v){STATE.view=v;document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===v));render();}
+function onSearch(){STATE.search=$('globalSearch').value.trim();render();}
+function setTeam(id){STATE.teamId=id;localStorage.setItem('teamId',id);updateCtx();render();}
+function updateCtx(){$('teamCtx').textContent=STATE.teamId?('当前队伍：'+STATE.teamId):'未选择队伍';}
+
+async function render(){
+  const c=$('content');updateCtx();
+  c.innerHTML='<div class="loading"><span class="spin"></span>加载中…</div>';
+  try{
+    if(STATE.view==='home')await viewHome(c);
+    else if(STATE.view==='routes')await viewRoutes(c);
+    else if(STATE.view==='task')await viewTask(c);
+    else if(STATE.view==='progress')await viewProgress(c);
+    else if(STATE.view==='records')await viewRecords(c);
+    else if(STATE.view==='leaderboard')await viewLeaderboard(c);
+    else if(STATE.view==='stats')await viewStats(c);
+    else if(STATE.view==='admin')await viewAdmin(c);
+  }catch(e){c.innerHTML=errBox(e.message,'render()');}
+}
+
+async function viewHome(c){
+  const [cfg,st,lb]=await Promise.all([api('/api/config'),api('/api/stats'),api('/api/leaderboard')]);
+  const rows=(lb.leaderboard||[]).slice(0,3);
+  c.innerHTML='<div class="page-head"><h2>🏠 应用首页</h2><span class="tag">模式：'+esc(cfg.mode)+'</span></div>'
+   +'<div class="kpi"><div class="card"><div class="num">'+cfg.route_count+'</div><div class="lbl">🗺️ 路线数</div></div><div class="card"><div class="num">'+cfg.team_count+'</div><div class="lbl">👥 队伍数</div></div><div class="card"><div class="num">'+cfg.checkpoint_count+'</div><div class="lbl">📍 打卡点数</div></div><div class="card"><div class="num">'+st.completion_rate+'%</div><div class="lbl">📈 完成率</div></div></div>'
+   +'<div class="sec-title">🏅 排行榜前三</div>'
+   +(rows.length?rows.map(r=>'<div class="lb-mini top'+r.rank+'"><div class="rk">'+(r.rank===1?'🥇':r.rank===2?'🥈':'🥉')+'</div><div style="flex:1"><div style="font-weight:700;color:#173B2C">'+esc(r.team_name)+'</div><div style="font-size:12.5px;color:#6b8a7a">'+esc(r.route_name||'未选路线')+'</div></div><div style="font-weight:800;color:#2FA36B">'+r.score+' 分</div></div>').join(''):emptyBox('暂无完成记录'));
+}
+
+async function viewRoutes(c){
+  const [rd,td]=await Promise.all([api('/api/routes'),api('/api/teams')]);
+  STATE.routes=rd.routes||[];STATE.teams=td.teams||[];
+  const team=STATE.teams.find(t=>t.id===STATE.teamId);
+  let html='<div class="page-head"><h2>🗺️ 路线选择</h2><span class="tag">状态机：REGISTERED → READY → IN_PROGRESS → FINISHED</span></div>';
+  html+='<div class="card" style="margin-bottom:16px"><div class="inline"><div class="form-row"><label>选择我的队伍</label><select onchange="setTeam(this.value)"><option value="">-- 请选择队伍 --</option>'+STATE.teams.map(t=>'<option value="'+t.id+'"'+(t.id===STATE.teamId?' selected':'')+'>'+esc(t.name)+'（'+t.status+'）</option>').join('')+'</select></div>'+(team?'<div class="form-row"><label>当前状态</label><div><span class="tag">'+team.status+'</span> '+(team.route_id?'<span class="tag tag-gray">路线 '+esc(team.route_id)+'</span>':'<span class="tag tag-gray">未选路线</span>')+'</div></div>':'')+'</div>'+(team?'<div style="margin-top:12px"><button class="btn" '+(team.status==='READY'?'':'disabled')+' onclick="startChallenge()">🚀 开始挑战</button> <span style="font-size:12.5px;color:#6b8a7a">'+(team.status==='READY'?'已选路线，可开始挑战':'需先选择路线并处于 READY 状态')+'</span></div>':'')+'<div id="routeMsg"></div></div>';
+  html+='<div class="grid3">'+STATE.routes.map(r=>'<div class="card route-card"><img class="thumb" src="'+IMG+'" alt="'+esc(r.name)+'路线插画" onerror="imgFallback(this)"><h3>'+esc(r.name)+'</h3><div class="desc">'+esc(r.description)+'</div><div class="route-meta"><span class="tag">难度 '+esc(r.difficulty)+'</span><span class="tag tag-gray">⏱ '+r.estimated_minutes+' 分钟</span><span class="tag tag-dark">⭐ '+r.base_score+' 分</span></div><button class="btn btn-sm" '+(team?'':'disabled')+' onclick="chooseRoute(\''+r.id+'\')">选择此路线</button></div>').join('')+'</div>';
+  c.innerHTML=html;
+}
+async function chooseRoute(rid){
+  if(!STATE.teamId){msg('routeMsg','请先选择队伍','err');return;}
+  msg('routeMsg','','');
+  try{const d=await post('/api/teams/'+STATE.teamId+'/route',{route_id:rid});msg('routeMsg',d.message||'路线选择成功','ok');render();}
+  catch(e){msg('routeMsg',e.message,'err');}
+}
+async function startChallenge(){
+  if(!STATE.teamId){msg('routeMsg','请先选择队伍','err');return;}
+  msg('routeMsg','','');
+  try{const d=await post('/api/teams/'+STATE.teamId+'/start',{});msg('routeMsg',d.message||'挑战已开始','ok');render();}
+  catch(e){msg('routeMsg',e.message,'err');}
+}
+
+async function viewTask(c){
+  if(!STATE.teamId){c.innerHTML='<div class="page-head"><h2>🎯 当前任务</h2></div>'+emptyBox('请先在「路线选择」中选择队伍');return;}
+  const p=await api('/api/teams/'+STATE.teamId+'/progress');
+  const cur=p.timeline.find(t=>t.status==='AVAILABLE');
+  let html='<div class="page-head"><h2>🎯 当前任务</h2><span class="tag">'+esc(p.team_name)+' · '+esc(p.route_name||'未选路线')+'</span></div>';
+  html+='<div class="card" style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><div><div style="font-weight:800;color:#173B2C">进度：'+p.completed_count+' / '+p.total_count+'</div><div style="font-size:13px;color:#6b8a7a">状态：'+p.status+' · 得分：'+p.score+'（'+p.score_label+'）</div></div><div><span class="tag">错误 '+p.errors+' 次</span> <span class="tag tag-gray">提示 '+p.hints_used+' 次</span></div></div><div class="timeline">'+p.timeline.map(t=>'<div class="tl-item '+t.status.toLowerCase()+'"><div class="tl-dot">'+(t.status==='PASSED'?'✅':t.status==='AVAILABLE'?'🔓':'🔒')+'</div><div class="tl-body"><div class="nm">第 '+t.order+' 站 · '+esc(t.name)+'</div><div class="st">'+t.status+'</div></div></div>').join('')+'</div></div>';
+  if(cur){
+    const cps=await api('/api/routes/'+p.route_id+'/checkpoints');
+    const cp=(cps.checkpoints||[]).find(x=>x.id===cur.checkpoint_id);
+    html+='<div class="card"><div style="font-weight:800;color:#173B2C;font-size:17px">第 '+cur.order+' 站 · '+esc(cur.name)+'</div><div style="margin:8px 0;font-size:14px">🔍 线索：'+esc(cp?cp.clue:'')+'</div><div style="font-size:14px;color:#6b8a7a">📍 地点提示：'+esc(cp?cp.location_hint:'')+'</div><div class="inline" style="margin-top:14px"><div class="form-row"><label>打卡码 *</label><input id="cpPwd" placeholder="请输入打卡码（不区分大小写）"></div><button class="btn" id="cpBtn" onclick="submitCheckin(\''+cur.checkpoint_id+'\')">✅ 提交打卡</button><button class="btn-ghost" onclick="useHint(\''+cur.checkpoint_id+'\')">💡 查看提示</button></div><div id="taskMsg"></div></div>';
+  }else if(p.status==='FINISHED'){
+    html+='<div class="card"><div style="font-weight:800;color:#2FA36B;font-size:17px">🎉 恭喜完成全部打卡！</div><div style="margin-top:6px">最终得分：<b>'+p.score+'</b> 分 · 完成时间：'+esc(p.finished_at||'')+'</div></div>';
+  }else{
+    html+='<div class="card">'+emptyBox('当前没有可打卡的任务点，请先开始挑战')+'</div>';
+  }
+  c.innerHTML=html;
+}
+async function submitCheckin(cpId){
+  const pwd=$('cpPwd').value.trim();
+  if(!pwd){msg('taskMsg','打卡码不能为空','err');return;}
+  const btn=$('cpBtn');btn.disabled=true;btn.textContent='处理中…';msg('taskMsg','','');
+  try{const d=await post('/api/checkins',{team_id:STATE.teamId,checkpoint_id:cpId,password:pwd,use_hint:false});msg('taskMsg',d.message||'打卡成功','ok');render();}
+  catch(e){msg('taskMsg',e.message,'err');}
+  finally{btn.disabled=false;btn.textContent='✅ 提交打卡';}
+}
+async function useHint(cpId){
+  msg('taskMsg','','');
+  try{const d=await post('/api/teams/'+STATE.teamId+'/hint',{checkpoint_id:cpId});msg('taskMsg',(d.message||'已使用提示')+'：'+(d.hint||''),'info');render();}
+  catch(e){msg('taskMsg',e.message,'err');}
+}
+
+async function viewProgress(c){
+  if(!STATE.teamId){c.innerHTML='<div class="page-head"><h2>📈 队伍进度</h2></div>'+emptyBox('请先选择队伍');return;}
+  const p=await api('/api/teams/'+STATE.teamId+'/progress');
+  c.innerHTML='<div class="page-head"><h2>📈 队伍进度</h2><span class="tag">'+esc(p.team_name)+'</span></div>'
+   +'<div class="card" style="margin-bottom:16px"><div class="kpi"><div><div class="num">'+p.score+'</div><div class="lbl">得分（'+p.score_label+'）</div></div><div><div class="num">'+p.errors+'</div><div class="lbl">错误次数</div></div><div><div class="num">'+p.hints_used+'</div><div class="lbl">提示次数</div></div><div><div class="num">'+p.completed_count+' / '+p.total_count+'</div><div class="lbl">完成站点</div></div></div><div class="bar"><i style="width:'+(p.total_count?Math.round(p.completed_count/p.total_count*100):0)+'%"></i></div>'+(p.finished_at?'<div style="margin-top:10px;font-size:13.5px;color:#2FA36B;font-weight:600">🏁 完成时间：'+esc(p.finished_at)+'</div>':'')+'</div>'
+   +'<div class="card"><div style="font-weight:800;color:#173B2C;margin-bottom:8px">时间线</div><div class="timeline">'+p.timeline.map(t=>'<div class="tl-item '+t.status.toLowerCase()+'"><div class="tl-dot">'+(t.status==='PASSED'?'✅':t.status==='AVAILABLE'?'🔓':'🔒')+'</div><div class="tl-body"><div class="nm">第 '+t.order+' 站 · '+esc(t.name)+'</div><div class="st">'+t.status+'</div></div></div>').join('')+'</div></div>';
+}
+
+async function viewRecords(c){
+  const q=STATE.search;
+  let url='/api/checkins'+(STATE.teamId?'?team_id='+STATE.teamId:'');
+  const d=await api(url);let rows=d.checkins||[];
+  if(q)rows=rows.filter(r=>r.checkpoint_id.indexOf(q)>-1||r.input.indexOf(q)>-1);
+  c.innerHTML='<div class="page-head"><h2>📋 打卡记录</h2><span class="tag">共 '+rows.length+' 条</span></div>'
+   +(rows.length?'<div class="card" style="overflow-x:auto"><table class="table"><thead><tr><th>时间</th><th>打卡点</th><th>输入码</th><th>结果</th><th>是否使用提示</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.time)+'</td><td>'+esc(r.checkpoint_id)+'</td><td>'+esc(r.input||'-')+'</td><td><span class="tag '+(r.result==='PASSED'?'':'tag-gray')+'">'+esc(r.result)+'</span></td><td>'+(r.use_hint?'是':'否')+'</td></tr>').join('')+'</tbody></table></div>':emptyBox('暂无打卡记录'));
+}
+
+async function viewLeaderboard(c){
+  const d=await api('/api/leaderboard');let rows=d.leaderboard||[];
+  if(STATE.search)rows=rows.filter(r=>r.team_name.indexOf(STATE.search)>-1);
+  c.innerHTML='<div class="page-head"><h2>🏆 排行榜</h2><span class="tag">得分高优先 · 完成早优先</span></div>'
+   +(rows.length?'<div class="card" style="overflow-x:auto"><table class="table"><thead><tr><th>排名</th><th>队伍名</th><th>路线</th><th>得分</th><th>完成时间</th><th>错误</th><th>提示</th></tr></thead><tbody>'+rows.map(r=>'<tr><td><span class="rank-badge '+(r.rank<=3?'rank-'+r.rank:'')+'">'+(r.rank===1?'🥇':r.rank===2?'🥈':r.rank===3?'🥉':r.rank)+'</span></td><td style="font-weight:700">'+esc(r.team_name)+'</td><td>'+esc(r.route_name||'-')+'</td><td style="font-weight:800;color:#2FA36B">'+r.score+'</td><td>'+esc(r.finished_at||'-')+'</td><td>'+r.errors+'</td><td>'+r.hints_used+'</td></tr>').join('')+'</tbody></table></div>':emptyBox('暂无排行榜数据'));
+}
+
+async function viewStats(c){
+  const s=await api('/api/stats');
+  c.innerHTML='<div class="page-head"><h2>📊 数据统计</h2></div>'
+   +'<div class="kpi"><div class="card"><div class="num">'+s.total_teams+'</div><div class="lbl">报名队伍数</div></div><div class="card"><div class="num">'+s.in_progress_teams+'</div><div class="lbl">进行中队伍数</div></div><div class="card"><div class="num">'+s.finished_teams+'</div><div class="lbl">已完成队伍数</div></div><div class="card"><div class="num">'+s.completion_rate+'%</div><div class="lbl">完成率</div></div></div>'
+   +'<div class="kpi" style="margin-top:14px"><div class="card"><div class="num">'+esc(s.avg_minutes_label)+'</div><div class="lbl">平均用时</div></div><div class="card"><div class="num">'+s.error_checkins+'</div><div class="lbl">错误打卡次数</div></div><div class="card"><div class="num">'+s.hints_used+'</div><div class="lbl">提示使用次数</div></div><div class="card"><div class="num">'+s.finished_teams+'</div><div class="lbl">完赛队伍</div></div></div>'
+   +'<div class="note">📌 口径说明：'+esc(s.note)+'</div>';
+}
+
+async function viewAdmin(c){
+  const token=prompt('请输入管理员口令（原型级隔离，默认 admin123）');
+  if(!token){c.innerHTML=emptyBox('未输入管理员口令');return;}
+  const h={'X-Admin-Token':token};
+  const [cps,teams,logs]=await Promise.all([api('/api/admin/checkpoints',{headers:h}),api('/api/admin/teams',{headers:h}),api('/api/admin/logs',{headers:h})]);
+  let html='<div class="page-head"><h2>🛠️ 管理后台</h2><span class="tag tag-dark">原型级管理</span></div>';
+  html+='<div class="card" style="margin-bottom:16px"><div style="font-weight:800;color:#173B2C;margin-bottom:10px">📍 打卡点密码管理</div>'+(cps.checkpoints||[]).map(cp=>'<div class="cp-item"><div><div class="nm">'+esc(cp.name)+'</div><div class="sub">'+esc(cp.route_id)+' · 第 '+cp.order+' 站</div></div><span class="pwd">'+esc(cp.password)+'</span><button class="btn-ghost btn-sm" onclick="editPwd(\''+cp.id+'\')">修改密码</button></div>').join('')+'<div id="adminMsg"></div></div>';
+  html+='<div class="card" style="margin-bottom:16px"><div style="font-weight:800;color:#173B2C;margin-bottom:10px">👥 队伍管理</div>'+(teams.teams||[]).length?'<table class="table"><thead><tr><th>ID</th><th>队名</th><th>状态</th><th>路线</th><th>操作</th></tr></thead><tbody>'+(teams.teams||[]).map(t=>'<tr><td>'+esc(t.id)+'</td><td>'+esc(t.name)+'</td><td><span class="tag">'+esc(t.status)+'</span></td><td>'+esc(t.route_id||'-')+'</td><td><button class="btn-ghost btn-sm" onclick="resetTeam(\''+t.id+'\')">重置进度</button></td></tr>').join('')+'</tbody></table>':emptyBox('暂无队伍')+'</div>';
+  html+='<div class="card"><div style="font-weight:800;color:#173B2C;margin-bottom:10px">📜 操作日志</div>'+(logs.logs||[]).length?'<table class="table"><thead><tr><th>时间</th><th>操作</th><th>详情</th></tr></thead><tbody>'+(logs.logs||[]).slice().reverse().map(l=>'<tr><td>'+esc(l.time)+'</td><td>'+esc(l.action)+'</td><td>'+esc(l.detail)+'</td></tr>').join('')+'</tbody></table>':emptyBox('暂无日志')+'</div>';
+  c.innerHTML=html;
+}
+async function editPwd(cid){
+  const pwd=prompt('请输入新的打卡码');
+  if(!pwd||!pwd.trim()){msg('adminMsg','密码不能为空','err');return;}
+  const token=prompt('请输入管理员口令');
+  if(!token){msg('adminMsg','需要管理员口令','err');return;}
+  try{const d=await post('/api/admin/checkpoints/'+cid+'/password',{password:pwd.trim()},token);msg('adminMsg',d.message||'密码修改成功','ok');render();}
+  catch(e){msg('adminMsg',e.message,'err');}
+}
+async function resetTeam(tid){
+  const token=prompt('请输入管理员口令');
+  if(!token){msg('adminMsg','需要管理员口令','err');return;}
+  try{const d=await post('/api/admin/teams/'+tid+'/reset',{},token);msg('adminMsg',d.message||'队伍进度已重置','ok');render();}
+  catch(e){msg('adminMsg',e.message,'err');}
+}
+
+loadLanding();
+</script>
+</body>
+</html>
